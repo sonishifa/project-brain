@@ -1,0 +1,139 @@
+"""The data that agents, helpers and the server pass around, and its limits."""
+
+import re
+import secrets
+from datetime import timezone
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+Kind = Literal["progress", "decision"]
+
+ID_LETTERS = "0123456789abcdefghjkmnpqrstvwxyz"  # no i, l, o or u, which are easy to misread
+ID_LENGTH = 10
+PREFIX = {"progress": "p", "decision": "d"}
+
+TEXT_LIMIT = 1000
+CHOICE_LIMIT = 500
+PLAN_LIMIT = 1500
+TOPIC_LIMIT = 60
+NAME_LIMIT = 40
+
+UtcTime = Annotated[AwareDatetime, AfterValidator(lambda t: t.astimezone(timezone.utc))]
+
+
+def random_letters() -> str:
+    return "".join(secrets.choice(ID_LETTERS) for _ in range(ID_LENGTH))
+
+
+def new_id(kind: Kind) -> str:
+    return f"{PREFIX[kind]}_{random_letters()}"
+
+
+def normalise_topic(topic: str) -> str:
+    """Make "Data-Base" and "data base" the same topic."""
+    return re.sub(r"[\s_-]+", "_", topic.strip().lower()).strip("_")
+
+
+class ProgressBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    done: str
+    next: str
+    tried: str | None = None
+
+
+class DecisionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    choice: str
+    why: str
+    rejected: str | None = None
+
+
+class EntryFields(BaseModel):
+    """What every entry has. Limits are checked only on new entries, so a
+    later change to a limit can never make old entries unreadable."""
+
+    id: str
+    kind: Kind
+    topic: str | None = None
+    body: ProgressBody | DecisionBody
+    agent: str
+    session_id: str
+    branch: str | None = None
+    commit: str | None = None
+    replaces: str | None = None  # stored now, enforced once decisions have versions
+    created_at: UtcTime
+
+
+class NewEntry(EntryFields):
+    """An entry as a laptop sends it. Both times come from that laptop's clock."""
+
+    agent: str = Field(min_length=1, max_length=100)
+    session_id: str = Field(min_length=1, max_length=100)
+    branch: str | None = Field(None, max_length=300)
+    commit: str | None = Field(None, max_length=64)
+    replaces: str | None = Field(None, max_length=64)
+    sent_at: UtcTime
+
+    @model_validator(mode="after")
+    def check(self) -> "NewEntry":
+        if not re.fullmatch(f"{PREFIX[self.kind]}_[{ID_LETTERS}]{{{ID_LENGTH}}}", self.id):
+            raise ValueError(f"id must be {PREFIX[self.kind]}_ and {ID_LENGTH} letters or digits")
+
+        if self.kind == "progress":
+            if not isinstance(self.body, ProgressBody) or self.topic is not None:
+                raise ValueError("progress needs done and next, and has no topic")
+            required, limits = ("done", "next"), {}
+        else:
+            if not isinstance(self.body, DecisionBody):
+                raise ValueError("a decision needs choice and why")
+            self.topic = normalise_topic(self.topic or "")
+            check_text("topic", self.topic, TOPIC_LIMIT, required=True)
+            is_plan = self.topic == "plan"
+            required = ("choice", "why")
+            limits = {"choice": PLAN_LIMIT if is_plan else CHOICE_LIMIT}
+
+        for name, text in self.body:
+            check_text(name, text, limits.get(name, TEXT_LIMIT), required=name in required)
+        return self
+
+
+def check_text(name: str, text: str | None, limit: int, *, required: bool) -> None:
+    if required and not (text or "").strip():
+        raise ValueError(f"{name} can't be blank")
+    if text and len(text) > limit:
+        raise ValueError(
+            f"{name} is {len(text):,} characters and the limit is {limit:,}. "
+            "Nothing was saved. Please rewrite it shorter, keeping any exceptions."
+        )
+
+
+class Entry(EntryFields):
+    """An entry as the brain stores it."""
+
+    created_at: UtcTime  # corrected for a wrong laptop clock
+    laptop_created_at: UtcTime  # as the laptop sent it, used to recognise a retry
+    received_at: UtcTime
+    seq: int
+    author: str
+    device: str
+    redacted: bool
+
+
+class Context(BaseModel):
+    project_id: str
+    project_name: str
+    decisions: list[Entry]  # newest first
+    progress: list[Entry]  # newest first
+    total_entries: int
+    redactions: int
+
+
+class Caller(BaseModel):
+    """The person and device behind a token."""
+
+    project_id: str
+    member_id: str
+    name: str
+    role: Literal["owner", "member"]
+    device_id: str
