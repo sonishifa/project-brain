@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from project_brain.helper.config import write_private
+from project_brain.helper.config import when_free, write_private
 from project_brain.models import Context, NewEntry
 
 
@@ -28,7 +28,7 @@ class Queue:
     def read(self, file: Path) -> NewEntry | None:
         """None if another helper has just sent it."""
         try:
-            return NewEntry.model_validate_json(file.read_bytes())
+            return NewEntry.model_validate_json(when_free(file.read_bytes))
         except FileNotFoundError:
             return None
 
@@ -45,7 +45,7 @@ class Queue:
         return found
 
     def done(self, file: Path) -> None:
-        file.unlink(missing_ok=True)
+        when_free(lambda: file.unlink(missing_ok=True))
 
     def reject(self, file: Path, code: str, message: str) -> None:
         """Set aside a save the server will never accept. It is not deleted."""

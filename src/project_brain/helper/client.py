@@ -70,6 +70,7 @@ class BrainClient:
         first_timeout: float = 10,  # a sleeping server needs time to wake
         timeout: float = 3,
         interval: float = 15,
+        asleep_after: float = 240,  # free hosting sleeps after 5 idle minutes
     ):
         self.config = config
         self.queue = Queue(config.folder)
@@ -77,7 +78,8 @@ class BrainClient:
         self._first_timeout = first_timeout
         self._timeout = timeout
         self._interval = interval
-        self._answered = False  # whether the first request has finished
+        self._asleep_after = asleep_after
+        self._last_try: float | None = None  # when the last request finished
         self._offline = False
         self._sending = threading.Lock()
         self._closed = threading.Event()
@@ -223,7 +225,11 @@ class BrainClient:
     # --- Asking the server ------------------------------------------------
 
     def _patience(self) -> float:
-        return self._timeout if self._answered else self._first_timeout
+        """A server that has had nothing to do may need time to wake up."""
+        awake = (
+            self._last_try is not None and time.monotonic() - self._last_try < self._asleep_after
+        )
+        return self._timeout if awake else self._first_timeout
 
     def _cannot_reach(self) -> str:
         if is_this_computer(self.config.server):
@@ -264,7 +270,7 @@ class BrainClient:
                 self.cache.clear()  # this person may no longer see the project
             raise
         finally:
-            self._answered = True
+            self._last_try = time.monotonic()
         self._offline = False
         redactions = reply.headers.get("X-Brain-Redactions", "")
         if redactions.isdigit():

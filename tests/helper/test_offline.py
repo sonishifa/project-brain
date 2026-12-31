@@ -252,7 +252,7 @@ def test_permanent_refusal_is_kept(laptop, stub, brain, tmp_path):
     client.flush()
 
     [kept] = rejected(tmp_path)
-    assert "Keep me" in kept.read_text() and "Because." in kept.read_text()
+    assert "Keep me" in kept.read_text(encoding="utf-8") and "Because." in kept.read_text(encoding="utf-8")
     assert client.queue.entries() == []
 
 
@@ -264,7 +264,7 @@ def test_refused_save_shows_the_servers_words(laptop, stub):
 def test_damaged_queue_file_does_not_block_the_rest(client, brain, tmp_path):
     brain.stop()
     client.save(progress())
-    (client.queue.folder / "00000000-broken.json").write_text("{oops")
+    (client.queue.folder / "00000000-broken.json").write_text("{oops", encoding="utf-8")
     brain.start()
     client.flush()
     assert client.context().context.total_entries == 1
@@ -300,6 +300,19 @@ def test_slow_first_request_is_allowed(laptop, stub):
     assert client.search("a") == []
     with pytest.raises(Refused, match="reach"):
         client.search("a")
+
+
+def test_server_may_fall_asleep_during_a_session(laptop, stub):
+    """Free hosting sleeps after a few idle minutes and needs time to wake."""
+    wait = {"now": 0}
+    url = stub(lambda *_: (200, [], wait["now"]))
+    client = laptop(url, first_timeout=3, timeout=0.2, asleep_after=0.3)
+    client.search("a")
+    wait["now"] = 0.6
+    with pytest.raises(Refused, match="reach"):
+        client.search("a")  # just answered, so it can't be asleep
+    time.sleep(0.4)
+    assert client.search("a") == []
 
 
 def test_flush_stops_at_the_first_failure(laptop, stub):
@@ -351,7 +364,7 @@ def test_long_queue_does_not_stall_the_agent(laptop, stub):
 
 
 def test_damaged_credentials_do_not_lose_a_save(client, tmp_path):
-    (tmp_path / "home" / "credentials.json").write_text("{oops")
+    (tmp_path / "home" / "credentials.json").write_text("{oops", encoding="utf-8")
     result = client.save(progress())
     assert result.status == "queued" and "credentials.json" in result.message
 
@@ -392,7 +405,7 @@ def test_secrets_never_reach_the_queue(client, brain):
     brain.stop()
     result = client.save(progress("Set password=" + "hunter2"))
     assert result.hidden == ["password"]
-    assert "hunter2" not in client.queue.files()[0].read_text()
+    assert "hunter2" not in client.queue.files()[0].read_text(encoding="utf-8")
 
 
 def test_queue_is_private_to_one_server(laptop, brain, project, stub):

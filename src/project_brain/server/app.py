@@ -330,9 +330,9 @@ def load_setup_key(db_path: Path, environ: Mapping[str, str]) -> tuple[str, bool
         # Only this user may read it, from the moment it exists.
         file = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
-        return path.read_text().strip(), False
+        return path.read_text("utf-8").strip(), False
     key = secrets.token_hex(24)
-    with os.fdopen(file, "w") as f:
+    with os.fdopen(file, "w", encoding="utf-8") as f:
         f.write(key + "\n")
     return key, True
 

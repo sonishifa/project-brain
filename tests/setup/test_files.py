@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 import tomllib
 
 import pytest
@@ -41,17 +42,17 @@ def test_new_project_gets_every_file(root):
         ".brain/project.json", ".mcp.json", ".codex/config.toml", "AGENTS.md", "CLAUDE.md",
     }  # fmt: skip
     assert {c.action for c in changes.values()} == {"created"}
-    assert json.loads((root / ".mcp.json").read_text())["mcpServers"]["brain"] == OURS
-    codex = tomllib.loads((root / ".codex/config.toml").read_text())
+    assert json.loads((root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["brain"] == OURS
+    codex = tomllib.loads((root / ".codex/config.toml").read_text(encoding="utf-8"))
     assert codex["mcp_servers"]["brain"] == OURS
     for name in ("AGENTS.md", "CLAUDE.md"):
-        assert "call get_context" in (root / name).read_text()
+        assert "call get_context" in (root / name).read_text(encoding="utf-8")
 
 
 def test_antigravity_is_optional(root):
     setup(root, antigravity=True)
     file = root / ".agents" / "mcp_config.json"
-    assert json.loads(file.read_text())["mcpServers"]["brain"] == OURS
+    assert json.loads(file.read_text(encoding="utf-8"))["mcpServers"]["brain"] == OURS
 
 
 @pytest.mark.parametrize(
@@ -81,7 +82,7 @@ def test_running_twice_changes_nothing(root):
 def test_old_block_is_updated_in_place(root):
     file = put(root, "AGENTS.md", f"Before\n\n{START}\nold words\n{END}\n\nAfter\n")
     assert setup(root)["AGENTS.md"].action == "updated"
-    text = file.read_text()
+    text = file.read_text(encoding="utf-8")
     assert text.startswith(f"Before\n\n{START}\n") and text.endswith(f"\n{END}\n\nAfter\n")
     assert "old words" not in text and text.count(START) == 1
 
@@ -100,11 +101,11 @@ def test_other_mcp_servers_are_kept(root):
     toml = '# my comment\nmodel = "x"\n\n[mcp_servers.db]\ncommand = "x"'
     put(root, ".codex/config.toml", toml)
     setup(root)
-    text = (root / ".mcp.json").read_text()
+    text = (root / ".mcp.json").read_text(encoding="utf-8")
     data = json.loads(text)
     assert data["mcpServers"] == {"db": {"command": "é"}, "brain": OURS} and data["z"] == 1
     assert "é" in text and '\n    "z"' in text  # same letters, same indentation
-    after = (root / ".codex/config.toml").read_text()
+    after = (root / ".codex/config.toml").read_text(encoding="utf-8")
     assert after.startswith(toml)
     assert set(tomllib.loads(after)["mcp_servers"]) == {"db", "brain"}
 
@@ -151,25 +152,26 @@ def test_linked_claude_md_gets_one_block(root):
     (root / "CLAUDE.md").symlink_to("AGENTS.md")
     setup(root)
     assert (root / "CLAUDE.md").is_symlink()
-    assert (root / "AGENTS.md").read_text().count(START) == 1
+    assert (root / "AGENTS.md").read_text(encoding="utf-8").count(START) == 1
 
 
 def test_claude_md_that_includes_agents_md_needs_no_block(root):
     put(root, "CLAUDE.md", "@AGENTS.md\n")
     setup(root)
-    assert (root / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n"
 
 
 def test_links_out_of_the_project_are_not_followed(root, tmp_path):
     """A linked .codex folder could be the person's own settings."""
     personal = tmp_path / "personal"
     personal.mkdir()
-    (personal / "config.toml").write_text("mine = 1\n")
+    (personal / "config.toml").write_text("mine = 1\n", encoding="utf-8")
     (root / ".codex").symlink_to(personal)
     assert setup(root)[".codex/config.toml"].action == "manual"
-    assert (personal / "config.toml").read_text() == "mine = 1\n"
+    assert (personal / "config.toml").read_text(encoding="utf-8") == "mine = 1\n"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
 def test_file_permissions_are_kept(root):
     file = put(root, "AGENTS.md", "x\n")
     os.chmod(file, 0o640)

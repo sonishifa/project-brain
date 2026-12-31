@@ -5,14 +5,17 @@ import json
 import os
 import re
 import tempfile
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, TypeVar
 from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, BaseModel, ValidationError
 
 from project_brain.models import ID_LENGTH, ID_LETTERS, explain
+
+T = TypeVar("T")
 
 PROJECT_FILE = Path(".brain") / "project.json"
 THIS_COMPUTER = ("localhost", "127.0.0.1", "::1")
@@ -91,6 +94,18 @@ def find_project(start: Path) -> tuple[Path, ProjectConfig] | None:
     return None
 
 
+def when_free(action: Callable[[], T]) -> T:
+    """Windows refuses to touch a file while another helper has it open, so wait briefly."""
+    for _ in range(50):
+        try:
+            return action()
+        except PermissionError:
+            if os.name != "nt":
+                raise
+            time.sleep(0.02)
+    return action()
+
+
 def write_private(path: Path, text: str) -> None:
     """Replace a file in one step, readable only by this user."""
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -99,7 +114,7 @@ def write_private(path: Path, text: str) -> None:
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as f:
             f.write(text)
-        os.replace(temporary, path)
+        when_free(lambda: os.replace(temporary, path))
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise

@@ -21,7 +21,7 @@ class Laptop:
     def connect(self, url, project_id, token, monkeypatch):
         config = ProjectConfig(server=url, project_id=project_id, name="fest-app")
         (self.folder / ".brain").mkdir()
-        (self.folder / ".brain" / "project.json").write_text(config.model_dump_json())
+        (self.folder / ".brain" / "project.json").write_text(config.model_dump_json(), encoding="utf-8")
         with monkeypatch.context() as m:
             m.setenv("BRAIN_HOME", str(self.home))
             save_token(config, token)
@@ -237,18 +237,18 @@ def test_unconnected_folder_explains_itself(tmp_path):
 
 
 def test_broken_settings_are_explained(asha):
-    (asha.folder / ".brain" / "project.json").write_text("{oops")
+    (asha.folder / ".brain" / "project.json").write_text("{oops", encoding="utf-8")
     [reply] = asha.run(READ)
     assert asha.failed == [True] and "project.json" in reply
 
 
 def test_joining_does_not_need_a_restart(asha):
     settings = asha.folder / ".brain" / "project.json"
-    text = settings.read_text()
+    text = settings.read_text(encoding="utf-8")
     settings.unlink()
 
     async def join():
-        settings.write_text(text)
+        settings.write_text(text, encoding="utf-8")
 
     [reply] = asha.run(save(), during=join)
     assert reply.startswith("Saved")

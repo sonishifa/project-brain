@@ -32,7 +32,7 @@ def config(server="https://brain.example.com", project_id=ID):
 def write_project(root, **fields):
     (root / ".brain").mkdir(parents=True)
     data = config().model_dump() | fields
-    (root / ".brain" / "project.json").write_text(json.dumps(data))
+    (root / ".brain" / "project.json").write_text(json.dumps(data), encoding="utf-8")
 
 
 def test_finds_project_from_a_subfolder(tmp_path):
@@ -53,7 +53,7 @@ def test_claude_project_dir_is_used_first(tmp_path):
 
 def test_broken_project_file_is_explained(tmp_path):
     (tmp_path / ".brain").mkdir()
-    (tmp_path / ".brain" / "project.json").write_text("{oops")
+    (tmp_path / ".brain" / "project.json").write_text("{oops", encoding="utf-8")
     with pytest.raises(ConfigError, match="project.json"):
         find_project(tmp_path)
 

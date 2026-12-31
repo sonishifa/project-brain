@@ -1,5 +1,6 @@
 """Starting, joining and managing a project from the terminal."""
 
+import os
 import re
 import shutil
 import sys
@@ -59,7 +60,7 @@ class Person:
 @pytest.fixture
 def person(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("BRAIN_SETUP_KEY", raising=False)
-    monkeypatch.setattr(sys, "stdin", open("/dev/null"))
+    monkeypatch.setattr(sys, "stdin", open(os.devnull, encoding="utf-8"))
     return lambda name: Person(tmp_path, name, monkeypatch, capsys)
 
 
@@ -104,7 +105,7 @@ def test_no_token_in_the_project_folder(asha, ravi, brain):
         who.use()
         token = get_token(find_project(who.project)[1])
         for file in filter(lambda p: p.is_file(), who.project.rglob("*")):
-            text = file.read_text()
+            text = file.read_text(encoding="utf-8")
             assert token not in text and brain.setup_key not in text
 
 
@@ -194,7 +195,7 @@ def test_redact_removes_the_text_here_too(asha):
     asha.client().context()  # keeps a copy on this laptop
     assert "change" in asha.brain("redact", entry.id)
     for file in filter(lambda p: p.is_file(), asha.home.rglob("*")):
-        assert "zebrakey" not in file.read_text()
+        assert "zebrakey" not in file.read_text(encoding="utf-8")
 
 
 def test_export_contains_everything(asha, ravi):
@@ -205,7 +206,7 @@ def test_export_contains_everything(asha, ravi):
     asha.brain("redact", secret.id)
     asha.brain("export", "memory.md")
 
-    text = (asha.project / "memory.md").read_text()
+    text = (asha.project / "memory.md").read_text(encoding="utf-8")
     current, history = text.split("## All decisions")
     assert "Use SQLite." in current and "Use a CSV file." not in current
     for expected in ("Use a CSV file.", "Quick.", "Ravi", "Built the form", "Browser check"):
@@ -215,9 +216,9 @@ def test_export_contains_everything(asha, ravi):
 
 
 def test_export_does_not_replace_a_file(asha):
-    (asha.project / "notes.md").write_text("mine")
+    (asha.project / "notes.md").write_text("mine", encoding="utf-8")
     assert "already exists" in asha.brain("export", "notes.md", fails=True)
-    assert (asha.project / "notes.md").read_text() == "mine"
+    assert (asha.project / "notes.md").read_text(encoding="utf-8") == "mine"
 
 
 # --- The server's own files -----------------------------------------------
@@ -238,7 +239,7 @@ def test_serve_uses_the_same_database_from_any_folder(person, monkeypatch):
 def local_key(person, key):
     folder = person.home / ".brain" / "server"
     folder.mkdir(parents=True)
-    (folder / "brain.db.setup-key").write_text(key + "\n")
+    (folder / "brain.db.setup-key").write_text(key + "\n", encoding="utf-8")
 
 
 def test_init_finds_the_key_of_a_server_on_this_computer(person, brain):

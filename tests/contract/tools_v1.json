@@ -1,0 +1,83 @@
+{
+  "get_context": {
+    "labels": {
+      "read_only_hint": true,
+      "destructive_hint": false,
+      "open_world_hint": false
+    },
+    "required": [],
+    "fields": {}
+  },
+  "save_progress": {
+    "labels": {
+      "read_only_hint": false,
+      "destructive_hint": false,
+      "open_world_hint": false
+    },
+    "required": [
+      "done",
+      "next"
+    ],
+    "fields": {
+      "done": [
+        "string"
+      ],
+      "next": [
+        "string"
+      ],
+      "tried": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "record_decision": {
+    "labels": {
+      "read_only_hint": false,
+      "destructive_hint": false,
+      "open_world_hint": false
+    },
+    "required": [
+      "choice",
+      "topic",
+      "why"
+    ],
+    "fields": {
+      "topic": [
+        "string"
+      ],
+      "choice": [
+        "string"
+      ],
+      "why": [
+        "string"
+      ],
+      "rejected": [
+        "null",
+        "string"
+      ],
+      "replaces": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "search": {
+    "labels": {
+      "read_only_hint": true,
+      "destructive_hint": false,
+      "open_world_hint": false
+    },
+    "required": [],
+    "fields": {
+      "query": [
+        "null",
+        "string"
+      ],
+      "id": [
+        "null",
+        "string"
+      ]
+    }
+  }
+}

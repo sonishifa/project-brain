@@ -136,7 +136,7 @@ def local_key(server: str) -> str | None:
         return None
     database = default_database()
     try:
-        return database.with_name(f"{database.name}.setup-key").read_text().strip() or None
+        return database.with_name(f"{database.name}.setup-key").read_text("utf-8").strip() or None
     except OSError:
         return None
 
@@ -312,10 +312,11 @@ def call(
 
 def git(*args: str) -> str | None:
     try:
-        done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=5)
+        done = subprocess.run(["git", *args], capture_output=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return done.stdout.strip() or None if done.returncode == 0 else None
+    text = done.stdout.decode("utf-8", errors="replace").strip()
+    return text or None if done.returncode == 0 else None
 
 
 def run(args: Any) -> None:

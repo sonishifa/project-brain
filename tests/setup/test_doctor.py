@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 
 import pytest
 
@@ -16,8 +17,9 @@ class Setup:
         self.home, self.root, self.bin = (tmp_path / n for n in ("home", "fest-app", "bin"))
         for folder in (self.home, self.root, self.bin):
             folder.mkdir()
-        (self.bin / "brain").write_text("#!/bin/sh\n")
-        (self.bin / "brain").chmod(0o755)
+        command = self.bin / ("brain.exe" if sys.platform == "win32" else "brain")
+        command.write_text("#!/bin/sh\n", encoding="utf-8")
+        command.chmod(0o755)
         monkeypatch.setenv("HOME", str(self.home))
         monkeypatch.setenv("USERPROFILE", str(self.home))
         monkeypatch.setenv("BRAIN_HOME", str(self.home / ".brain"))
@@ -80,7 +82,7 @@ def test_no_project(setup, tmp_path):
 
 
 def test_broken_project_file(setup):
-    (setup.root / ".brain" / "project.json").write_text("{oops")
+    (setup.root / ".brain" / "project.json").write_text("{oops", encoding="utf-8")
     assert setup.doctor()["project"].status == "problem"
 
 
@@ -92,7 +94,7 @@ def test_missing_agent_file(setup):
 
 
 def test_file_that_needs_a_manual_edit(setup):
-    (setup.root / ".mcp.json").write_text("{oops")
+    (setup.root / ".mcp.json").write_text("{oops", encoding="utf-8")
     assert '"mcpServers"' in setup.doctor()["files"].fix
 
 
@@ -133,11 +135,12 @@ def test_brain_missing_from_path(setup):
     assert check.status == "problem" and "uv tool update-shell" in check.fix
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="about macOS and Linux app icons")
 def test_brain_missing_for_app_icons(setup):
     check = setup.doctor()["app icons"]
     assert check.status == "info"  # it only matters to some people
     assert str(setup.bin / "brain") in check.fix
-    assert str(setup.bin) not in (setup.root / ".mcp.json").read_text()
+    assert str(setup.bin) not in (setup.root / ".mcp.json").read_text(encoding="utf-8")
 
 
 def test_approvals_are_explained(setup):
@@ -151,7 +154,7 @@ def test_claude_approval_is_read(setup, list_name, status):
     folder = setup.root / ".claude"
     folder.mkdir()
     settings = {f"{list_name}McpjsonServers": ["brain"]}
-    (folder / "settings.local.json").write_text(json.dumps(settings))
+    (folder / "settings.local.json").write_text(json.dumps(settings), encoding="utf-8")
     assert setup.doctor()["Claude Code approval"].status == status
 
 
@@ -160,11 +163,11 @@ def test_codex_trust_is_read(setup, level, status):
     folder = setup.home / ".codex"
     folder.mkdir()
     root = str(setup.root.resolve()).replace(os.sep, "/")
-    (folder / "config.toml").write_text(f'[projects."{root}"]\ntrust_level = "{level}"\n')
+    (folder / "config.toml").write_text(f'[projects."{root}"]\ntrust_level = "{level}"\n', encoding="utf-8")
     assert setup.doctor()["Codex trust"].status == status
 
 
 def test_unreadable_agent_settings_are_not_ok(setup):
     (setup.home / ".codex").mkdir()
-    (setup.home / ".codex" / "config.toml").write_text("= oops")
+    (setup.home / ".codex" / "config.toml").write_text("= oops", encoding="utf-8")
     assert "check this yourself" in setup.doctor()["Codex trust"].fix

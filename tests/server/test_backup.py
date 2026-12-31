@@ -19,6 +19,10 @@ from project_brain.server.backup import (
 from project_brain.server.store import Store
 
 
+def is_private(path):
+    return sys.platform == "win32" or path.stat().st_mode & 0o777 == 0o600
+
+
 def notes(path):
     db = sqlite3.connect(path)
     try:
@@ -55,7 +59,7 @@ def test_backup_during_writes_restores_cleanly(store, owner, progress, db_path, 
 def test_backup_is_private_and_never_replaces_a_file(store, db_path, tmp_path):
     out = tmp_path / "copy.db"
     backup(db_path, out)
-    assert out.stat().st_mode & 0o777 == 0o600
+    assert is_private(out)
     with pytest.raises(BackupError, match="already exists"):
         backup(db_path, out)
     assert [p.name for p in tmp_path.iterdir() if "copy" in p.name] == ["copy.db"]
@@ -129,7 +133,7 @@ def test_a_server_that_was_killed_does_not_block_the_next(db_path):
 def test_restore_refuses_other_files(store, owner, progress, db_path, tmp_path, kind):
     bad = tmp_path / "bad.db"
     if kind == "text":
-        bad.write_text("hello " * 1000)
+        bad.write_text("hello " * 1000, encoding="utf-8")
     elif kind == "empty":
         bad.touch()
     elif kind == "other database":
@@ -183,4 +187,4 @@ def test_copy_made_before_an_upgrade_is_private(db_path):
     open_db(db_path).close()
     open_db(db_path, [*load_migrations(), Migration(999, "CREATE TABLE x (y);")]).close()
     [copy] = db_path.parent.glob("*.before-*")
-    assert copy.stat().st_mode & 0o777 == 0o600
+    assert is_private(copy)

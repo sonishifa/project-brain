@@ -316,7 +316,7 @@ def test_accepted_save_survives_a_kill(tmp_path):
 
     process = start_process(tmp_path, port)
     try:
-        key = (tmp_path / "brain.db.setup-key").read_text().strip()
+        key = (tmp_path / "brain.db.setup-key").read_text(encoding="utf-8").strip()
         with httpx.Client(base_url=f"http://127.0.0.1:{port}") as api:
             body = {"name": "p", "owner": "Asha", "device": "laptop"}
             token = api.post("/v1/projects", json=body, headers=auth(key)).json()["token"]
@@ -375,5 +375,5 @@ def test_setup_key_appears_in_hosting_logs(tmp_path):
         server.kill()
         server.wait()
         server.stdout.close()
-    assert (tmp_path / "brain.db.setup-key").read_text().strip() in shown
+    assert (tmp_path / "brain.db.setup-key").read_text(encoding="utf-8").strip() in shown
     assert str(tmp_path / "brain.db") in shown
