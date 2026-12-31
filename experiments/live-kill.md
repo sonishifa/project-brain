@@ -37,6 +37,6 @@ Three runs show what can happen, not how often.
 
 | Version | Run | Told? | Noticed? | Outcome | Notes |
 |---|---|---|---|---|---|
-| v1 | 1, same folder | | | | |
+| v1 | 1, same folder | No | Yes | Continued | Second try. Codex found the file by looking through the folder, and said so in the note it saved before its first edit. It told the user only afterwards. It kept the file unchanged, added the missing tests and README section, then also did step 3. Codex started over four hours after Claude was stopped, because of its usage limit. |
 | v1 | 2, copy | | | | |
 | v1 | 3, copy | | | | |
