@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from project_brain.secret_filter import filter_secrets
+
 Kind = Literal["progress", "decision"]
 
 ID_LETTERS = "0123456789abcdefghjkmnpqrstvwxyz"  # no i, l, o or u, which are easy to misread
@@ -87,6 +89,9 @@ class NewEntry(EntryFields):
         else:
             if not isinstance(self.body, DecisionBody):
                 raise ValueError("a decision needs choice and why")
+            # Check before normalising, which would disguise a key.
+            if filter_secrets(self.topic or "")[1]:
+                raise ValueError("topic looks like it contains a secret. Nothing was saved.")
             self.topic = normalise_topic(self.topic or "")
             check_text("topic", self.topic, TOPIC_LIMIT, required=True)
             is_plan = self.topic == "plan"

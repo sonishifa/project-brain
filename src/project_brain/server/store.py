@@ -57,6 +57,11 @@ def to_text(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00").rjust(32, "0")
 
 
+def new_secret() -> str:
+    """A token or invite code. The prefix lets the secret filter recognise it."""
+    return f"brain_{secrets.token_hex(32)}"
+
+
 def digest(secret: str) -> str:
     """Tokens are long and random, so a plain hash is enough to protect them."""
     return hashlib.sha256(secret.encode()).hexdigest()
@@ -200,7 +205,7 @@ class Store:
         )
 
     def _add_device(self, db: sqlite3.Connection, member_id: str, label: str) -> str:
-        token = secrets.token_urlsafe(32)
+        token = new_secret()
         db.execute(
             "INSERT INTO devices (id, member_id, label, token_hash, created_at)"
             " VALUES (?, ?, ?, ?, ?)",
@@ -211,7 +216,7 @@ class Store:
     def _add_invite(
         self, db: sqlite3.Connection, caller: Caller, name: str, member_id: str | None
     ) -> str:
-        code = secrets.token_urlsafe(24)
+        code = new_secret()
         db.execute(
             "INSERT INTO invites (code_hash, project_id, name, name_key, member_id, created_by,"
             " expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)",

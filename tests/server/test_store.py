@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from project_brain.models import new_id, normalise_topic
+from project_brain.secret_filter import filter_secrets
 from project_brain.server.store import IdInUse, LastOwnerDevice, NameTaken, Store
 
 
@@ -302,3 +303,10 @@ def test_raw_tokens_are_not_stored(store, db_path):
     files = raw_files(db_path)
     assert project_id.encode() in files  # proves we are reading the data
     assert token.encode() not in files and code.encode() not in files
+
+
+def test_our_own_tokens_are_recognised_as_secrets(store, owner):
+    _, token = store.create_project("p", owner="Asha", device="laptop")
+    code = store.create_invite(owner, "Ravi")
+    for secret in (token, code):
+        assert filter_secrets(f"join with {secret} today")[1] == ["brain-token"]
