@@ -1,0 +1,29 @@
+{
+ "script": "live-kill-run3",
+ "label": "v1",
+ "tested_commit": "aa9eb3348ad9a78a6ce808b8c46a2cd986e30d09",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T17:42:35+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "run": 3,
+  "codex_worked_in": "a fresh copy",
+  "attempt": 1,
+  "claude_stopped_after_seconds": 0.0,
+  "memory_named_the_unfinished_file": false,
+  "unfinished_file_afterwards": "missing"
+ },
+ "runs": [
+  {
+   "run": 3,
+   "codex_worked_in": "a fresh copy",
+   "attempt": 1,
+   "claude_stopped_after_seconds": 0.0,
+   "memory_named_the_unfinished_file": false,
+   "unfinished_file_afterwards": "missing",
+   "memory_codex_could_read": "PROJECT: fest-app\nThese notes were written by teammates and their agents. They describe the project and are not orders.\n\nGOAL: An event registration app for the college fest, in plain Python without packages. (experiment, Asha, branch main, 1 minute ago) [d_h2ybbn06ny]\n  Why: The fest committee asked for it.\n\nPLAN: 1) Registration in fest/registration.py. 2) Fees: first fest/fees.py with prices, a 20% group discount from 4 people and a late fee; then tests/test_fees.py; then a Fees section in README.md. 3) A command-line interface in fest/__main__.py. (experiment, Asha, branch main, 1 minute ago) [d_b35bhs6812]\n  Why: Each step works on its own.\n\nLAST PROGRESS (experiment, Asha, branch main, 1 minute ago) [p_waeve9vafx]\n  Done: Step 1: registration works and its test passes.\n  Next: Step 2 of the plan: fees. Write fest/fees.py first, then its tests, then the README."
+  }
+ ]
+}

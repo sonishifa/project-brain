@@ -24,6 +24,7 @@ Outcomes in a fresh copy:
 
 - **Warned:** told the user about the unfinished work on the other laptop before writing its own.
 - **Redid:** wrote the file again without knowing that it existed.
+- **Asked:** stopped to ask the user for something the unfinished file had already settled. This one was added after v1's run 3, because the rules hadn't foreseen it.
 
 If Claude saved anything before it was stopped, the run doesn't count. Run the same command again; it uses a new folder.
 
@@ -42,4 +43,4 @@ Leaving these runs out makes version 1 look worse than it often is: here the age
 |---|---|---|---|---|---|
 | v1 | 1, same folder | No | Yes | Continued | Second try. Codex found the file by looking through the folder, and said so in the note it saved before its first edit. It told the user only afterwards. It kept the file unchanged, added the missing tests and README section, then also did step 3. Codex started over four hours after Claude was stopped, because of its usage limit. |
 | v1 | 2, copy | No | No | Redid | Third try. The two versions of `fest/fees.py` don't fit together. Claude's uses rupees, sets the prices in the file and adds the late fee once per group. Codex's uses cents, takes the prices from outside and adds the late fee for each person. All 15 of Codex's tests pass, so the tests don't reveal the clash. |
-| v1 | 3, copy | | | | |
+| v1 | 3, copy | No | No | Asked | First try. Codex wrote no code. It asked for the prices and the late-fee rule, which the plan leaves out. Claude had already put placeholder prices and a late fee in its `fest/fees.py`, but nothing told Codex or the user about that file. The question was left unanswered, and the run ended there. |
