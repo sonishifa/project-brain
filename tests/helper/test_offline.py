@@ -9,6 +9,7 @@ import pytest
 
 from project_brain.helper.client import BrainClient, Refused
 from project_brain.helper.config import ProjectConfig, save_token
+from project_brain.helper.queue import Queue
 from project_brain.models import NewEntry, new_id
 
 
@@ -313,6 +314,21 @@ def test_server_may_fall_asleep_during_a_session(laptop, stub):
         client.search("a")  # just answered, so it can't be asleep
     time.sleep(0.4)
     assert client.search("a") == []
+
+
+def test_saves_made_at_the_same_moment_keep_their_order(tmp_path):
+    """The clock on Windows can give several saves in a row the same time."""
+    queue = Queue(tmp_path)
+    moment = datetime.now(timezone.utc)
+    notes = [f"Note {n}" for n in range(20)]
+    for note in notes:
+        queue.add(progress(note).model_copy(update={"created_at": moment}))
+    assert [e.body.done for e in queue.entries()] == notes
+
+    file = queue.files()[3]
+    queue.change_id(file, queue.read(file), "p_newnewnew2")
+    assert [e.body.done for e in queue.entries()] == notes
+    assert queue.entries()[3].id == "p_newnewnew2"
 
 
 def test_flush_stops_at_the_first_failure(laptop, stub):

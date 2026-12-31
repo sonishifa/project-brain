@@ -2,6 +2,7 @@
 context it read."""
 
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,7 +20,10 @@ class Queue:
         self.rejected = project_folder / "rejected"
 
     def add(self, entry: NewEntry) -> None:
-        name = f"{entry.created_at:%Y%m%dT%H%M%S%f}-{entry.id}.json"
+        # Several saves in a row can get the same time, because the clock on Windows moves
+        # in steps of about 16 milliseconds. The finer counter keeps those in order.
+        order = f"{time.perf_counter_ns():020d}"
+        name = f"{entry.created_at:%Y%m%dT%H%M%S%f}-{order}-{entry.id}.json"
         write_private(self.folder / name, entry.model_dump_json())
 
     def files(self) -> list[Path]:
@@ -67,7 +71,9 @@ class Queue:
             if other and other.replaces == entry.id:
                 changed = other.model_copy(update={"replaces": new_id})
                 write_private(other_file, changed.model_dump_json())
-        self.add(entry.model_copy(update={"id": new_id}))
+        renamed = entry.model_copy(update={"id": new_id})
+        place = file.name.removesuffix(f"{entry.id}.json")  # keeps its turn in the queue
+        write_private(self.folder / f"{place}{new_id}.json", renamed.model_dump_json())
         self.done(file)
 
 
