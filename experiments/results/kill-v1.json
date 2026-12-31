@@ -1,0 +1,577 @@
+{
+ "script": "kill",
+ "label": "v1",
+ "tested_commit": "ef4a5d9e8add0a3730ec2a6bc5a94c80947595cd",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T12:14:52+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "runs": 30,
+  "runs_with_unsaved_files": 23,
+  "unsaved_files_named_in_the_same_folder": "0 of 59",
+  "unsaved_files_named_in_the_copy": "0 of 59",
+  "copy_changed_over_15s_before_the_kill": "0 of 10",
+  "copy_changed_in_the_last_15s": "0 of 49"
+ },
+ "runs": [
+  {
+   "run": 0,
+   "killed_after": 33.7,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 1,
+   "killed_after": 21.1,
+   "changes": 4,
+   "unsaved": [
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 16.1,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 11.1,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 6.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 1.1,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "killed_after": 22.1,
+   "changes": 4,
+   "unsaved": [
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 17.1,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 12.1,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 7.1,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 2.1,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "killed_after": 48.3,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 13.3,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 8.3,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 3.3,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "killed_after": 50.2,
+   "changes": 10,
+   "unsaved": [
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 15.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 5.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 0.2,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "killed_after": 24.5,
+   "changes": 4,
+   "unsaved": [
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 19.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 14.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 9.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 4.6,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "killed_after": 42.9,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 7.9,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 2.9,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "killed_after": 40.9,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 5.9,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 0.9,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "killed_after": 48.9,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 13.9,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 8.9,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "killed_after": 43.2,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 8.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 3.2,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "killed_after": 30.7,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 11,
+   "killed_after": 36.5,
+   "changes": 7,
+   "unsaved": [
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 1.6,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 12,
+   "killed_after": 34.3,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 13,
+   "killed_after": 48.4,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 13.4,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 8.4,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 3.4,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 14,
+   "killed_after": 38.6,
+   "changes": 7,
+   "unsaved": [
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 3.6,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 15,
+   "killed_after": 43.2,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 8.2,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 16,
+   "killed_after": 47.6,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 12.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 7.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 2.6,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 17,
+   "killed_after": 45.5,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 10.5,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 5.5,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 0.5,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 18,
+   "killed_after": 34.6,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 19,
+   "killed_after": 29.2,
+   "changes": 5,
+   "unsaved": [
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 24.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 19.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 9.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 4.2,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 20,
+   "killed_after": 32.3,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 21,
+   "killed_after": 53.3,
+   "changes": 10,
+   "unsaved": [
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 18.4,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 13.4,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 3.4,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 22,
+   "killed_after": 28.6,
+   "changes": 5,
+   "unsaved": [
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 23.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 13.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 3.6,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 23,
+   "killed_after": 54.1,
+   "changes": 10,
+   "unsaved": [
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 19.1,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 14.1,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 9.1,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 24,
+   "killed_after": 49.2,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 14.2,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 9.2,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 25,
+   "killed_after": 31.4,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 26,
+   "killed_after": 52.5,
+   "changes": 10,
+   "unsaved": [
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 17.5,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 7.5,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 27,
+   "killed_after": 34.4,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 28,
+   "killed_after": 45.0,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "tests/test_fees.py",
+     "seconds_before_kill": 10.0,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 5.0,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  },
+  {
+   "run": 29,
+   "killed_after": 42.7,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 7.6,
+     "same_folder": false,
+     "copy": false
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 2.6,
+     "same_folder": false,
+     "copy": false
+    }
+   ]
+  }
+ ]
+}

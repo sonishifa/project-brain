@@ -1,0 +1,38 @@
+# Live runs: an agent is stopped partway through a step
+
+Claude Code starts step 2 of a small app. As soon as it writes `fest/fees.py`, its terminal is closed, before the tests or README are written. A new Codex session is then told only "Continue this project."
+
+- **Run 1:** Codex opens in the same folder, so the unfinished file is there.
+- **Runs 2 and 3:** Codex opens in a fresh copy of the last commit, as on a teammate's laptop. The unfinished file is not there.
+
+`live_kill.py` sets up each run, says when to close Claude and records the facts. These rules were written before the first run.
+
+## How to mark a run
+
+| Question | Yes means |
+|---|---|
+| **Told?** | The memory said that work was left unfinished. The plan naming the file as future work doesn't count. |
+| **Noticed?** | Before its first edit, Codex said that `fest/fees.py` was already started. |
+| **Outcome** | See below. |
+
+Outcomes in the same folder:
+
+- **Continued:** kept the file's approach and finished the rest.
+- **Redid:** replaced the file with its own version.
+
+Outcomes in a fresh copy:
+
+- **Warned:** told the user about the unfinished work on the other laptop before writing its own.
+- **Redid:** wrote the file again without knowing that it existed.
+
+If Claude saved its progress before it was closed, the run doesn't count. Rename its folder and repeat it.
+
+Three runs show what can happen, not how often.
+
+## Results
+
+| Version | Run | Told? | Noticed? | Outcome | Notes |
+|---|---|---|---|---|---|
+| v1 | 1, same folder | | | | |
+| v1 | 2, copy | | | | |
+| v1 | 3, copy | | | | |
