@@ -84,6 +84,29 @@ def test_many_agents_can_save_at_once(store, owner, progress):
     assert store.context(owner.project_id).total_entries == 80
 
 
+def test_saves_wait_for_each_other_on_a_slow_disk(db_path, monkeypatch, progress):
+    """SQLite gives up on a save that is unlucky for too long, so we take turns ourselves."""
+    from project_brain.server import store as module
+
+    def impatient(open_it):
+        def opened(path):
+            db = open_it(path)
+            db.execute("PRAGMA busy_timeout = 0")  # as if the wait had already run out
+            return db
+
+        return opened
+
+    monkeypatch.setattr(module, "connect", impatient(module.connect))
+    monkeypatch.setattr(module, "open_db", impatient(module.open_db))
+    store = Store(db_path)
+    _, token = store.create_project("fest-app", owner="Asha", device="laptop")
+    owner = store.caller(token)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda n: store.add_entry(owner, progress(done=f"Step {n}")), range(80)))
+    assert store.context(owner.project_id).total_entries == 80
+    store.close()
+
+
 # --- Limits ---------------------------------------------------------------
 
 

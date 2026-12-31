@@ -82,6 +82,7 @@ class Store:
         self._now = now
         self._local = threading.local()
         self._lock = threading.Lock()
+        self._turn = threading.Lock()  # held by the one thread that is writing
         self._connections = [open_db(path)]
         self._local.db = self._connections[0]
 
@@ -102,15 +103,20 @@ class Store:
 
     @contextmanager
     def _write(self) -> Iterator[sqlite3.Connection]:
-        """Take the write lock first, so what we check can't change before we save."""
+        """Take the write lock first, so what we check can't change before we save.
+
+        SQLite would let waiting threads retry at random, and an unlucky one
+        could fail after 5 seconds. Taking turns here avoids that.
+        """
         db = self._db
-        db.execute("BEGIN IMMEDIATE")
-        try:
-            yield db
-            db.execute("COMMIT")
-        except BaseException:
-            db.execute("ROLLBACK")
-            raise
+        with self._turn:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield db
+                db.execute("COMMIT")
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
 
     # --- Projects, people and devices -------------------------------------
 
