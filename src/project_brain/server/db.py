@@ -50,9 +50,12 @@ def open_db(path: Path, migrations: Sequence[Migration] | None = None) -> sqlite
                 "This database was made by a newer version of Project Brain. "
                 "Upgrade the server; opening it with this one could damage it."
             )
+        is_new = current_version(db) == 0  # nothing to lose, so nothing to copy
         for migration in migrations:
             if migration.number > current_version(db):
-                apply(db, path, migration)
+                if not is_new:
+                    copy_database(db, unused_name(path, migration.number))
+                apply(db, migration)
     except BaseException:
         db.close()
         raise
@@ -65,9 +68,7 @@ def current_version(db: sqlite3.Connection) -> int:
     return db.execute("SELECT coalesce(max(number), 0) FROM migrations").fetchone()[0]
 
 
-def apply(db: sqlite3.Connection, path: Path, migration: Migration) -> None:
-    if current_version(db) > 0:
-        copy_database(db, unused_name(path, migration.number))
+def apply(db: sqlite3.Connection, migration: Migration) -> None:
     db.execute("BEGIN IMMEDIATE")
     try:
         # Another process may have upgraded while we waited for the lock.

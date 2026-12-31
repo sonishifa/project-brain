@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from project_brain.helper.config import when_free, write_private
-from project_brain.models import Context, NewEntry
+from project_brain.models import Context, Entry, NewEntry
 
 
 class Queue:
@@ -83,11 +83,22 @@ class Cache:
     def __init__(self, project_folder: Path):
         self.file = project_folder / "context.json"
 
-    def write(self, context: Context) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+    def write(self, context: Context, at: datetime | None = None) -> None:
+        when = (at or datetime.now(timezone.utc)).isoformat()
         write_private(
-            self.file, json.dumps({"at": now, "context": context.model_dump(mode="json")})
+            self.file, json.dumps({"at": when, "context": context.model_dump(mode="json")})
         )
+
+    def add_decision(self, decision: Entry) -> None:
+        """Keep up with a decision made since, so an offline change builds on it."""
+        saved = self.read()
+        if saved is None or any(d.id == decision.id for d in saved[0].decisions):
+            return
+        older = [
+            d.model_copy(update={"status": "replaced"}) if d.topic == decision.topic else d
+            for d in saved[0].decisions
+        ]
+        self.write(saved[0].model_copy(update={"decisions": [decision, *older]}), saved[1])
 
     def read(self) -> tuple[Context, datetime] | None:
         try:

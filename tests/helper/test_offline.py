@@ -107,12 +107,26 @@ def test_queue_survives_a_restart(client, laptop, brain, project):
     assert fresh.context().context.total_entries == 1
 
 
-def test_decision_is_refused_offline(client, brain, tmp_path):
+def test_offline_decision_waits_as_a_proposal(client, brain):
     brain.stop()
     result = client.save(decision())
-    assert (result.status, result.code) == ("refused", "offline")
-    assert "save_progress" in result.message
-    assert client.context().queued == []
+    assert (result.status, result.code) == ("queued", "offline")
+    assert [e.proposed for e in client.context().queued] == [True]
+    brain.start()
+    client.flush()
+    assert client.context().context.decisions[0].version == 1
+
+
+def test_lost_reply_does_not_make_a_decision_clash_with_itself(client, brain):
+    """The server saved it, but the laptop never heard and sends it again."""
+    client.save(decision())
+    client.context()
+    change = decision(replaces=client.context().context.decisions[0].id)
+    client.save(change)
+    client.queue.add(change.model_copy(update={"proposed": True}))
+    client.flush()
+    context = client.context().context
+    assert (context.total_entries, context.clashes) == (2, [])
 
 
 def test_background_check_sends_the_queue(laptop, brain, project):
@@ -277,7 +291,7 @@ def test_id_in_use_gets_a_new_id(client, brain, project):
     client.save(taken)
     brain.stop()
     client.save(progress("Mine", id=taken.id))
-    follow_up = decision(replaces=taken.id)
+    follow_up = decision(replaces=taken.id, proposed=True)
     client.queue.add(follow_up)
     brain.start()
     client.flush()
@@ -285,7 +299,7 @@ def test_id_in_use_gets_a_new_id(client, brain, project):
     context = client.context().context
     mine = next(e for e in context.progress if e.body.done == "Mine")
     assert mine.id != taken.id
-    assert context.decisions[0].replaces == mine.id
+    assert context.clashes[0].replaces == mine.id
 
 
 def test_id_in_use_while_online(client):

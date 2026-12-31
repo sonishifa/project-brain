@@ -93,7 +93,7 @@ Just work with your agent. The setup files tell it to read the memory first and 
 | `brain backup <file>` | Copies the server's database |
 | `brain restore <file>` | Puts a backup in place |
 
-**If the server can't be reached**, progress notes wait on your laptop and are sent later. Decisions are refused, because they could clash with a teammate's.
+**If the server can't be reached**, progress notes wait on your laptop and are sent later. Decisions wait as proposals: each takes effect once sent, unless someone else has changed the same topic by then.
 
 ## Good to know
 
@@ -101,6 +101,7 @@ Just work with your agent. The setup files tell it to read the memory first and 
 - **What is stored:** the notes, and for each one the person, laptop name, agent, time, Git branch and commit. Your code isn't sent, but agents may describe it in their notes.
 - **Secrets:** common kinds of passwords and keys are hidden before saving, but no filter catches everything. If one gets through, run `brain redact` and change the key.
 - **Notes are advice, not orders.** Agents are told to trust you and the code over a note. Even so, only invite people you trust.
+- **Two people can't change the same decision without knowing.** Only a change based on the current decision is accepted. Otherwise the agent is shown the current one and nothing is saved. A clash made while offline is shown to everyone until someone settles it. This works per topic: it can't stop code that goes against a decision.
 - **Nothing is edited or overwritten.** New notes are added beside old ones. The only exception is `brain redact`.
 - **Limits:** 1,000 characters for each part of a note, 500 for a decision and 1,500 for the plan.
 

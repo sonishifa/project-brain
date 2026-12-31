@@ -48,7 +48,12 @@ class Laptop:
                 self.instructions = client.instructions
                 if during:
                     await during()
-                results = [await client.call_tool(name, args) for name, args in calls]
+                results = []
+                for call in calls:
+                    if callable(call):  # something that happens elsewhere meanwhile
+                        await anyio.to_thread.run_sync(call)
+                    else:
+                        results.append(await client.call_tool(*call))
         self.failed = [r.is_error for r in results]
         return [r.content[0].text for r in results]
 
@@ -62,6 +67,10 @@ def save(done="Built the form", next="Check duplicates", **more):
 
 def decide(topic="database", choice="Use SQLite.", why="Simple to run.", **more):
     return "record_decision", {"topic": topic, "choice": choice, "why": why} | more
+
+
+def id_in(reply):
+    return re.search(r"[pd]_\w{10}", reply)[0]
 
 
 @pytest.fixture
@@ -131,8 +140,9 @@ def test_new_project_says_what_to_record(asha):
 
 
 def test_the_newest_decision_and_step_come_first(asha):
+    [reply] = asha.run(decide("plan", "Old plan"))
     [*_, brief] = asha.run(
-        decide("plan", "Old plan"), decide("plan", "New plan"), save("Step 1"), save("Step 2"), READ
+        decide("plan", "New plan", replaces=id_in(reply)), save("Step 1"), save("Step 2"), READ
     )
     assert brief.index("New plan") < brief.index("Step 2") < brief.index("Step 1")
     assert "PLAN: New plan" in brief and "PLAN: Old plan" not in brief
@@ -271,12 +281,6 @@ def test_offline_without_cache_says_unavailable(asha, brain):
     assert "Waiting" in brief
 
 
-def test_decision_offline_is_refused(asha, brain):
-    brain.stop()
-    [reply] = asha.run(decide())
-    assert asha.failed == [True] and "save_progress" in reply
-
-
 def test_waiting_saves_are_sent_when_an_agent_opens(asha, brain, db):
     brain.stop()
     asha.run(save("Waiting"))
@@ -301,3 +305,127 @@ def test_starting_folder_from_claude_code(asha, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     cli.main()
     assert started == [asha.folder]
+
+
+# --- Changing decisions ---------------------------------------------------
+
+
+def test_stale_change_shows_the_current_decision(team):
+    asha, ravi = team
+    first = id_in(asha.run(decide())[0])
+    second = id_in(asha.run(decide(choice="Use Postgres.", replaces=first))[0])
+    for change in (decide(choice="Use MySQL.", replaces=first), decide(choice="Use MySQL.")):
+        [reply] = ravi.run(change)
+        assert ravi.failed == [True]
+        assert "Nothing was saved" in reply and "Use Postgres." in reply
+        assert f"replaces set to {second}" in reply
+    ravi.run(decide(choice="Use MySQL.", replaces=second))
+    assert ravi.failed == [False]
+
+
+def test_similar_topics_are_mentioned(asha):
+    replies = asha.run(decide("database_choice"), decide("database"), decide("emails"))
+    assert ["database_choice" in r for r in replies] == [False, True, False]
+
+
+def test_old_decisions_are_marked(asha):
+    [reply] = asha.run(decide())
+    asha.run(decide(choice="Use Postgres.", replaces=id_in(reply)))
+    [old, new] = asha.run(
+        ("search", {"query": "SQLite"}), ("search", {"query": "Postgres"})
+    )
+    assert "no longer in effect" in old and "no longer in effect" not in new
+
+
+def test_a_save_returns_teammates_new_decisions_once(team):
+    asha, ravi = team
+    [reply] = asha.run(decide("old", "Known already."))
+    replies = asha.run(
+        READ,
+        decide("mine", "My own choice."),
+        lambda: ravi.run(decide("emails", "Send receipts by email.")),
+        save(),
+        save(),
+        lambda: ravi.run(decide("old", "Changed.", replaces=id_in(reply))),
+        decide("another", "Another of mine."),
+    )
+    _, mine, first, second, last = replies
+    assert "Send receipts by email." in first and "Ravi" in first
+    assert "My own choice." not in first and "Known already." not in first
+    assert "Send receipts" not in mine + second
+    assert "Changed." in last and "Send receipts" not in last
+
+
+def test_many_new_decisions_are_counted(team):
+    asha, ravi = team
+    others = [decide(f"topic {n}", f"Choice {n}.") for n in range(12)]
+    _, reply = asha.run(READ, lambda: ravi.run(*others), save())
+    assert "12 decisions" in reply and "get_context" in reply and "Choice 3." not in reply
+
+
+def test_offline_decision_becomes_proposed(asha, brain, db):
+    asha.run(decide(), READ)
+    brain.stop()
+    reply, brief = asha.run(decide(choice="Use Postgres."), READ)
+    assert asha.failed == [False, False]
+    assert "proposed" in reply.lower() and "Use SQLite." in reply  # what it would replace
+    assert "PROPOSED" in brief and "Use Postgres." in brief
+    brain.start()
+    [brief] = asha.run(READ)
+    assert "PROPOSED" not in brief
+    newest = db.context(asha.project_id).decisions[0]
+    assert (newest.body.choice, newest.version) == ("Use Postgres.", 2)
+
+
+def test_late_proposal_is_shown_as_a_clash(team, brain):
+    asha, ravi = team
+    first = id_in(asha.run(decide())[0])
+    ravi.run(READ)
+    brain.stop()
+    ravi.run(decide(choice="Use MySQL."))
+    brain.start()
+    asha.run(decide(choice="Use Postgres.", replaces=first))
+    ravi.run(READ)
+
+    [brief] = asha.run(READ)
+    clash = brief.split("CLASHING DECISIONS")[1].split("\n\n")[0]
+    assert "Use MySQL." in clash and "Ravi" in clash and "Use Postgres." in clash
+    assert brief.index("CLASHING DECISIONS") < brief.index("GOAL")
+    current = id_in(clash.split("In effect now:")[1])
+    asha.run(decide(choice="Use Postgres 18.", replaces=current))
+    assert "CLASHING" not in asha.run(READ)[0]
+
+
+def test_offline_changes_follow_each_other(asha, brain, db):
+    asha.run(decide(choice="A"), READ)
+    brain.stop()
+    asha.run(decide(choice="B"), decide(choice="C"))
+    brain.start()
+    asha.run(READ)
+    context = db.context(asha.project_id)
+    assert [d.body.choice for d in context.decisions] == ["C", "B", "A"]
+    assert context.clashes == []
+
+
+def test_offline_change_based_on_an_old_id_is_refused(asha, brain):
+    reply, _ = asha.run(decide(choice="A"), READ)
+    first = id_in(reply)
+    brain.stop()
+    asha.run(decide(choice="B", replaces=first))
+    [reply] = asha.run(decide(choice="C", replaces=first))
+    assert asha.failed == [True]
+    assert "Nothing was saved" in reply and "B " in reply and id_in(reply) != first
+
+
+def test_own_decision_is_known_offline_without_reading_again(asha, brain, db):
+    """The kept copy must include a decision made after the last get_context."""
+    asha.run(decide(choice="A"), READ)
+    first = db.context(asha.project_id).decisions[0].id
+    asha.run(decide(choice="B", replaces=first))
+    brain.stop()
+    [reply] = asha.run(decide(choice="C"))
+    assert "It would replace" in reply and "B (" in reply
+    brain.start()
+    asha.run(READ)
+    context = db.context(asha.project_id)
+    assert context.clashes == [] and context.decisions[0].body.choice == "C"

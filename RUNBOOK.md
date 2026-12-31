@@ -41,7 +41,7 @@ Then restart the server. On a host, deploy the new version instead. The database
 
 To go back to an older version, also restore that copy. An older server refuses to open a newer database, so it can't damage it.
 
-Upgrade the server before the laptops.
+**Upgrade the server before the laptops.** Older laptops work with a newer server. An older server accepts every decision without checking whether someone else has changed it.
 
 ## A key or password leaked into a note
 

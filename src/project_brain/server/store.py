@@ -30,14 +30,38 @@ from project_brain.server.db import connect, open_db
 INVITE_LIFETIME = timedelta(days=7)
 BLANK = {"progress": ProgressBody(done="", next=""), "decision": DecisionBody(choice="", why="")}
 
+# A decision's status is worked out when it is read, so entries are never edited.
+# A clash is settled by a later decision, or by a later clash that builds on it.
 ENTRY_COLUMNS = """
-    SELECT e.*, m.name AS author, d.label AS device
+    SELECT e.*, m.name AS author, d.label AS device,
+        CASE
+            WHEN e.kind = 'progress' THEN NULL
+            WHEN e.version = (
+                SELECT max(version) FROM entries
+                WHERE project_id = e.project_id AND topic = e.topic
+            ) THEN 'current'
+            WHEN e.version IS NOT NULL THEN 'replaced'
+            WHEN EXISTS (
+                SELECT 1 FROM entries later
+                WHERE later.project_id = e.project_id AND later.topic = e.topic
+                AND later.seq > e.seq AND (later.version IS NOT NULL OR later.replaces = e.id)
+            ) THEN 'settled'
+            ELSE 'clash'
+        END AS status
     FROM entries e JOIN members m ON m.id = e.member_id JOIN devices d ON d.id = e.device_id
 """
 
 
 class IdInUse(Exception):
     """A different entry already has this ID."""
+
+
+class Conflict(Exception):
+    """The decision isn't based on the current one, which is None if there is none."""
+
+    def __init__(self, topic: str, current: Entry | None):
+        super().__init__(topic)
+        self.topic, self.current = topic, current
 
 
 class NameTaken(Exception):
@@ -261,11 +285,20 @@ class Store:
                 (caller.project_id, caller.device_id, to_text(entry.created_at)),
             ).fetchone()[0]
             created_at = max(created_at, earlier or "")
+            version = None
+            if entry.kind == "decision":
+                current = self._current_decision(db, caller.project_id, entry.topic)
+                if entry.replaces == (current.id if current else None):
+                    version = current.version + 1 if current else 1
+                    # Never dated before the one it replaces.
+                    created_at = max(created_at, to_text(current.created_at) if current else "")
+                elif not entry.proposed:
+                    raise Conflict(entry.topic, current)
             row = db.execute(
                 "INSERT INTO entries (project_id, id, kind, topic, body, agent, session_id,"
-                " branch, commit_id, replaces, member_id, device_id, created_at,"
-                " laptop_created_at, received_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq",
+                " branch, commit_id, replaces, proposed, version, member_id, device_id,"
+                " created_at, laptop_created_at, received_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq",
                 (
                     caller.project_id,
                     entry.id,
@@ -277,6 +310,8 @@ class Store:
                     entry.branch,
                     entry.commit,
                     entry.replaces,
+                    entry.proposed,
+                    version,
                     caller.member_id,
                     caller.device_id,
                     created_at,
@@ -289,6 +324,34 @@ class Store:
                 "INSERT INTO entries_search (rowid, text) VALUES (?, ?)", (row["seq"], text)
             )
             return self.entry(caller.project_id, entry.id)
+
+    def _current_decision(
+        self, db: sqlite3.Connection, project_id: str, topic: str | None
+    ) -> Entry | None:
+        row = db.execute(
+            f"{ENTRY_COLUMNS} WHERE e.project_id = ? AND e.topic = ? AND e.version IS NOT NULL"
+            " ORDER BY e.version DESC LIMIT 1",
+            (project_id, topic),
+        ).fetchone()
+        return to_entry(row) if row else None
+
+    def decisions_since(self, project_id: str, seq: int, not_from: str) -> list[Entry]:
+        """Current decisions saved after `seq` by other sessions, oldest first."""
+        rows = self._db.execute(
+            f"{ENTRY_COLUMNS} WHERE e.project_id = ? AND e.seq > ? AND e.session_id != ?"
+            " AND e.version IS NOT NULL ORDER BY e.seq",
+            (project_id, seq, not_from),
+        )
+        return [e for e in map(to_entry, rows) if e.status == "current"]
+
+    def similar_topics(self, project_id: str, topic: str) -> list[str]:
+        """Up to three topics that may be about the same thing, newest first."""
+        rows = self._db.execute(
+            "SELECT topic FROM entries WHERE project_id = ? AND version IS NOT NULL"
+            " AND topic NOT IN ('goal', 'plan', ?) GROUP BY topic ORDER BY max(seq) DESC",
+            (project_id, topic),
+        )
+        return [row["topic"] for row in rows if are_similar(topic, row["topic"])][:3]
 
     def entry(self, project_id: str, entry_id: str) -> Entry | None:
         row = self._db.execute(
@@ -304,7 +367,7 @@ class Store:
         return [to_entry(row) for row in rows]
 
     def context(self, project_id: str) -> Context:
-        """What a fresh agent needs. A topic's newest decision is the current one."""
+        """What a fresh agent needs."""
         newest_first = self.all_entries(project_id)[::-1]
         project = self._db.execute(
             "SELECT name FROM projects WHERE id = ?", (project_id,)
@@ -312,10 +375,12 @@ class Store:
         return Context(
             project_id=project_id,
             project_name=project["name"],
-            decisions=[e for e in newest_first if e.kind == "decision"],
+            decisions=[e for e in newest_first if e.version is not None],
             progress=[e for e in newest_first if e.kind == "progress"],
+            clashes=[e for e in newest_first if e.status == "clash"],
             total_entries=len(newest_first),
             redactions=sum(e.redacted for e in newest_first),
+            last_seq=max((e.seq for e in newest_first), default=0),
         )
 
     def redactions(self, project_id: str) -> int:
@@ -359,13 +424,23 @@ class Store:
         return True
 
 
+def are_similar(topic: str, other: str) -> bool:
+    """Whether they share a word, or nearly do, such as "data_base" and "databases"."""
+
+    def words(text: str) -> list[str]:
+        return [w for w in (*text.split("_"), text.replace("_", "")) if len(w) >= 4]
+
+    return any(a.startswith(b) or b.startswith(a) for a in words(topic) for b in words(other))
+
+
 def is_same_save(stored: Entry, entry: NewEntry) -> bool:
-    """Compare everything the laptop sent except sent_at, which changes on every retry.
+    """Compare what the laptop sent, except what can change before it is sent again:
+    the time, and for a decision that had to wait, what it is based on.
 
     The stored text is filtered again, because the filter may have improved since.
     """
     stored, _ = without_secrets(stored)
-    sent = entry.model_dump(exclude={"sent_at"})
+    sent = entry.model_dump(exclude={"sent_at", "proposed", "replaces"})
     kept = stored.model_dump(include=set(sent)) | {"created_at": stored.laptop_created_at}
     return sent == kept
 

@@ -73,11 +73,6 @@ def test_reused_id_with_different_content_is_refused(store, owner, progress, clo
         store.add_entry(owner, entry.model_copy(update={change: other[change]}))
 
 
-def test_replaces_is_stored(store, owner, decision):
-    saved = store.add_entry(owner, decision(replaces="d_anything00"))
-    assert store.entry(owner.project_id, saved.id).replaces == "d_anything00"
-
-
 def test_many_agents_can_save_at_once(store, owner, progress):
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(lambda n: store.add_entry(owner, progress(done=f"Step {n}")), range(80)))

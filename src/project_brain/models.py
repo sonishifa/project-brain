@@ -17,6 +17,7 @@ from pydantic import (
 from project_brain.secret_filter import filter_secrets
 
 Kind = Literal["progress", "decision"]
+Status = Literal["current", "replaced", "clash", "settled"]
 
 ID_LETTERS = "0123456789abcdefghjkmnpqrstvwxyz"  # no i, l, o or u, which are easy to misread
 ID_LENGTH = 10
@@ -78,7 +79,8 @@ class EntryFields(BaseModel):
     session_id: str
     branch: str | None = None
     commit: str | None = None
-    replaces: str | None = None  # stored now, enforced once decisions have versions
+    replaces: str | None = None  # the decision this one changes
+    proposed: bool = False  # made offline, so it may clash with someone else's
     created_at: UtcTime
 
 
@@ -143,15 +145,26 @@ class Entry(EntryFields):
     author: str
     device: str
     redacted: bool
+    version: int | None = None  # counts the decisions on this topic; a clash has none
+    status: Status | None = None  # only decisions have one
+
+
+class Saved(Entry):
+    """The reply to a save: the stored entry, and what the agent should know."""
+
+    similar_topics: list[str] = []  # only when the topic is new
+    new_decisions: list[Entry] = []  # by other sessions, since this one last looked
 
 
 class Context(BaseModel):
     project_id: str
     project_name: str
-    decisions: list[Entry]  # newest first
+    decisions: list[Entry]  # newest first, without clashes
     progress: list[Entry]  # newest first
+    clashes: list[Entry] = []  # newest first, until a new decision settles them
     total_entries: int
     redactions: int
+    last_seq: int | None = None  # the newest entry this includes
 
 
 class Caller(BaseModel):

@@ -377,3 +377,39 @@ def test_setup_key_appears_in_hosting_logs(tmp_path):
         server.stdout.close()
     assert (tmp_path / "brain.db.setup-key").read_text(encoding="utf-8").strip() in shown
     assert str(tmp_path / "brain.db") in shown
+
+
+# --- Changing decisions ---------------------------------------------------
+
+
+def change(choice, **fields):
+    """Exactly what a version 1 laptop sends."""
+    body = {"choice": choice, "why": "Simple."}
+    return progress(kind="decision", id=new_id("decision"), topic="database", body=body, **fields)
+
+
+def test_v1_helper_gets_a_readable_refusal(api):
+    _, token = new_project(api)
+    first = api.post("/v1/entries", json=change("Use SQLite."), headers=auth(token)).json()
+    refused = api.post("/v1/entries", json=change("Use MySQL."), headers=auth(token))
+    error = refused.json()["error"]
+    assert (refused.status_code, error["code"]) == (409, "conflict")
+    assert first["id"] in error["message"] and "replaces" in error["message"]
+    assert error["current"]["body"]["choice"] == "Use SQLite."
+
+    again = change("Use MySQL.", replaces=first["id"])
+    assert api.post("/v1/entries", json=again, headers=auth(token)).status_code == 201
+
+
+def test_replacing_nothing_is_explained(api):
+    _, token = new_project(api)
+    reply = api.post("/v1/entries", json=change("X", replaces="d_0000000000"), headers=auth(token))
+    assert reply.status_code == 409 and "Leave out replaces" in reply.json()["error"]["message"]
+
+
+def test_a_save_can_ask_for_newer_decisions(api):
+    _, token = new_project(api)
+    api.post("/v1/entries", json=change("Use SQLite.", session_id="other"), headers=auth(token))
+    asked = api.post("/v1/entries?since=0", json=progress(), headers=auth(token)).json()
+    assert [d["topic"] for d in asked["new_decisions"]] == ["database"]
+    assert api.post("/v1/entries", json=progress(), headers=auth(token)).json()["new_decisions"] == []

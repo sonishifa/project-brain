@@ -1,7 +1,8 @@
 """Talks to the brain server, and keeps working when it can't be reached.
 
-A progress save is never lost: if it can't be sent now, it waits in a queue on
-this laptop. Every wait has a time limit, so the brain can't stall an agent.
+A save is never lost: if it can't be sent now, it waits in a queue on this
+laptop. A decision waits as a proposal, because someone else may change the same
+topic first. Every wait has a time limit, so the brain can't stall an agent.
 """
 
 import logging
@@ -21,7 +22,9 @@ from project_brain.models import (
     ID_LETTERS,
     Context,
     Entry,
+    Kind,
     NewEntry,
+    Saved,
     new_id,
     without_secrets,
 )
@@ -49,10 +52,11 @@ class Offline(Refused):
 
 class SaveResult(BaseModel):
     status: Literal["saved", "queued", "refused"]
-    entry: Entry | None = None
+    entry_kind: Kind = "progress"
+    entry: Saved | None = None
     code: str | None = None
     message: str | None = None
-    current: Entry | None = None
+    current: Entry | NewEntry | None = None  # the decision in the way, or to be replaced
     hidden: list[str] = []  # kinds of secret removed before saving
 
 
@@ -98,13 +102,16 @@ class BrainClient:
         """Start the server waking up, then keep the queue moving."""
         threading.Thread(target=self._background, daemon=True).start()
 
-    def save(self, entry: NewEntry, started: float | None = None) -> SaveResult:
-        """`started` is when the agent asked, so that all the work shares one limit."""
+    def save(
+        self, entry: NewEntry, started: float | None = None, since: int | None = None
+    ) -> SaveResult:
+        """`started` is when the agent asked, so that all the work shares one limit.
+        `since` is the newest entry the agent has seen."""
         entry, hidden = without_secrets(entry)
         now = time.monotonic()
         deadline = min(now, (started or now) + GRACE) + self._patience()
-        result = self._save(entry, deadline)
-        result.hidden = hidden
+        result = self._save(entry, deadline, since)
+        result.hidden, result.entry_kind = hidden, entry.kind
         return result
 
     def context(self) -> ContextResult:
@@ -150,7 +157,7 @@ class BrainClient:
 
     # --- Saving -----------------------------------------------------------
 
-    def _save(self, entry: NewEntry, deadline: float) -> SaveResult:
+    def _save(self, entry: NewEntry, deadline: float, since: int | None) -> SaveResult:
         problem: Refused | None = None
         # If the last try failed, don't make the agent wait again. The
         # background check finds out when the server is back.
@@ -162,7 +169,8 @@ class BrainClient:
             try:
                 problem = self._flush(deadline)
                 if problem is None:
-                    return SaveResult(status="saved", entry=self._send(entry, deadline))
+                    saved = self._send(entry, deadline, since=since)
+                    return SaveResult(status="saved", entry=saved)
             except Refused as e:
                 problem = e
             finally:
@@ -176,15 +184,31 @@ class BrainClient:
                 current=problem.current,
             )
         if entry.kind == "decision":
-            return SaveResult(
-                status="refused",
-                code=problem.code,
-                message=f"{problem.message} The decision may not be saved, and it can't wait on "
-                "this laptop because it could clash with a teammate's. Mention it in "
-                "save_progress now, then check get_context and record it when the brain is back.",
-            )
+            return self._propose(entry, problem)
         self.queue.add(entry)
         return SaveResult(status="queued", code=problem.code, message=problem.message)
+
+    def _propose(self, entry: NewEntry, problem: Refused) -> SaveResult:
+        """Keep a decision until the server can check that nobody else changed the topic."""
+        saved = self.cache.read()
+        shared = [d for d in (saved[0].decisions if saved else []) if d.topic == entry.topic]
+        waiting = [e for e in self.queue.entries() if e.topic == entry.topic]
+        known = [*reversed(waiting), *shared]  # newest first
+        current = known[0] if known else None
+        if entry.replaces is None and current:
+            entry = entry.model_copy(update={"replaces": current.id})
+        elif entry.replaces in [d.id for d in known[1:]]:
+            return SaveResult(
+                status="refused",
+                code="conflict",
+                message=f'"{entry.topic}" has changed since that decision. Nothing was saved. If '
+                f"yours should replace the current one, use replaces set to {current.id}.",
+                current=current,
+            )
+        self.queue.add(entry.model_copy(update={"proposed": True}))
+        return SaveResult(
+            status="queued", code=problem.code, message=problem.message, current=current
+        )
 
     def _flush(self, deadline: float | None = None) -> Refused | None:
         """Returns the reason if some saves must keep waiting."""
@@ -206,13 +230,19 @@ class BrainClient:
                 self.queue.reject(file, e.code, e.message)
         return None
 
-    def _send(self, entry: NewEntry, deadline: float | None, file=None) -> Entry:
+    def _send(
+        self, entry: NewEntry, deadline: float | None, file=None, since: int | None = None
+    ) -> Saved:
+        asked = {} if since is None else {"params": {"since": since}}
         for attempt in (1, 2):
             body = entry.model_copy(update={"sent_at": datetime.now(timezone.utc)})
             try:
-                return self._request(
-                    "POST", "/v1/entries", Entry, deadline, content=body.model_dump_json()
+                saved = self._request(
+                    "POST", "/v1/entries", Saved, deadline, content=body.model_dump_json(), **asked
                 )
+                if saved.status == "current":
+                    self.cache.add_decision(saved)
+                return saved
             except Refused as e:
                 if e.code != "id_in_use" or attempt == 2:
                     raise

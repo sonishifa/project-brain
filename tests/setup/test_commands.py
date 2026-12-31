@@ -44,13 +44,13 @@ class Person:
         self.use()
         return BrainClient(find_project(self.project)[1])
 
-    def save(self, kind="progress", topic=None, **body):
+    def save(self, kind="progress", topic=None, replaces=None, proposed=False, **body):
         from datetime import datetime, timezone
 
         now = datetime.now(timezone.utc)
         entry = NewEntry(
             id=new_id(kind), kind=kind, topic=topic, body=body, agent="claude-code",
-            session_id="s", created_at=now, sent_at=now,
+            session_id="s", created_at=now, sent_at=now, replaces=replaces, proposed=proposed,
         )  # fmt: skip
         result = self.client().save(entry)
         assert result.status == "saved", result
@@ -208,7 +208,10 @@ def test_redact_removes_the_text_here_too(asha):
 
 def test_export_contains_everything(asha, ravi):
     asha.save("decision", "database", choice="Use a CSV file.", why="Quick.")
-    ravi.save("decision", "database", choice="Use SQLite.", why="Safer.", rejected="CSV")
+    old = asha.client().context().context.decisions[0].id
+    body = {"choice": "Use SQLite.", "why": "Safer.", "rejected": "CSV"}
+    ravi.save("decision", "database", replaces=old, **body)
+    clash = ravi.save("decision", "database", proposed=True, choice="Use MySQL.", why="Known.")
     asha.save(done="Built the form", next="Emails\n# Not a heading", tried="Browser check")
     secret = asha.save(done="zebrakey", next="y")
     asha.brain("redact", secret.id)
@@ -217,6 +220,8 @@ def test_export_contains_everything(asha, ravi):
     text = (asha.project / "memory.md").read_text(encoding="utf-8")
     current, history = text.split("## All decisions")
     assert "Use SQLite." in current and "Use a CSV file." not in current
+    assert "Use MySQL." not in current
+    assert "not in effect" in history.split(f"[{clash.id}]")[1].split("###")[0]
     for expected in ("Use a CSV file.", "Quick.", "Ravi", "Built the form", "Browser check"):
         assert expected in history
     assert "zebrakey" not in text and secret.id in text

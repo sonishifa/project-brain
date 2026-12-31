@@ -22,8 +22,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, model_validator
 from starlette.exceptions import HTTPException
 
-from project_brain.models import Caller, Context, Entry, Name, NewEntry
-from project_brain.server.store import IdInUse, LastOwnerDevice, NameTaken, Store
+from project_brain.models import Caller, Context, Entry, Name, NewEntry, Saved
+from project_brain.server.store import Conflict, IdInUse, LastOwnerDevice, NameTaken, Store
 
 MAX_BODY = 64 * 1024
 WINDOW = 60  # seconds
@@ -138,9 +138,9 @@ HTTP_ERRORS = {
 
 
 def error_reply(
-    status: int, code: str, message: str, headers: Mapping[str, str] | None = None
+    status: int, code: str, message: str, headers: Mapping[str, str] | None = None, **more
 ) -> JSONResponse:
-    return JSONResponse({"error": {"code": code, "message": message}}, status, headers)
+    return JSONResponse({"error": {"code": code, "message": message, **more}}, status, headers)
 
 
 def explain(problem: RequestValidationError) -> str:
@@ -172,6 +172,22 @@ def add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(IdInUse)
     def id_in_use(_: Request, e: IdInUse):
         return error_reply(409, "id_in_use", "A different entry has this ID. Use a new one.")
+
+    @app.exception_handler(Conflict)
+    def conflict(_: Request, e: Conflict):
+        if e.current is None:
+            message = (
+                f'There is no decision on "{e.topic}" to replace. Nothing was saved. '
+                "Leave out replaces, or check the topic with get_context."
+            )
+            return error_reply(409, "conflict", message)
+        message = (
+            f'"{e.topic}" already has a decision that yours isn\'t based on. Nothing was saved. '
+            "Read the current one. If yours should still replace it, record it again with "
+            f"replaces set to {e.current.id}. If you aren't sure, ask the user."
+        )
+        current = e.current.model_dump(mode="json")
+        return error_reply(409, "conflict", message, current=current)
 
     @app.exception_handler(NameTaken)
     def name_taken(_: Request, e: NameTaken):
@@ -278,8 +294,18 @@ def create_app(db_path: Path, setup_key: str, rate_limit: int = 120) -> FastAPI:
         return store.context(caller.project_id)
 
     @app.post("/v1/entries", status_code=201)
-    def save(entry: NewEntry, caller: Member) -> Entry:
-        return store.add_entry(caller, entry)
+    def save(
+        entry: NewEntry,
+        caller: Member,
+        since: Annotated[int | None, Query(description="Also return newer decisions")] = None,
+    ) -> Saved:
+        saved = store.add_entry(caller, entry)
+        project_id, similar, newer = caller.project_id, [], []
+        if saved.version == 1:
+            similar = store.similar_topics(project_id, saved.topic)
+        if since is not None:
+            newer = store.decisions_since(project_id, since, not_from=entry.session_id)
+        return Saved(**saved.model_dump(), similar_topics=similar, new_decisions=newer)
 
     @app.get("/v1/entries/{entry_id}")
     def one_entry(entry_id: str, caller: Member) -> Entry:

@@ -24,6 +24,7 @@ from project_brain.models import (
     PLAN_LIMIT,
     TEXT_LIMIT,
     TOPIC_LIMIT,
+    Entry,
     Kind,
     NewEntry,
     explain,
@@ -47,6 +48,8 @@ NOT_CONNECTED = (
     "a new project, or brain join with an invite from a teammate."
 )
 
+NEWS_LIMIT = 10  # new decisions shown with a save
+
 # Labels tell agents what a tool can do. Codex asks a person to approve every
 # call to a tool that isn't labelled.
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
@@ -59,6 +62,7 @@ class Session:
     def __init__(self, start: Path):
         self.start = start
         self.id = f"s_{secrets.token_hex(8)}"
+        self.seen: int | None = None  # the newest entry this agent has been shown
         self._client: BrainClient | None = None
         self._lock = threading.Lock()
 
@@ -99,7 +103,11 @@ class Session:
             )
         except ValidationError as e:
             raise ToolError(explain(e)) from None
-        return client.save(entry, started)
+        result = client.save(entry, started, self.seen)
+        if self.seen is not None and result.entry:
+            newest = [d.seq for d in result.entry.new_decisions]
+            self.seen = max(self.seen, result.entry.seq, *newest)
+        return result
 
 
 def agent_name(ctx: Context) -> str:
@@ -113,13 +121,27 @@ def save_reply(result: SaveResult) -> str:
     if result.status == "refused":
         current = f"\nThe current one is:\n{render_entry(result.current)}" if result.current else ""
         raise ToolError(f"{result.message}{current}")
-    if result.status == "queued":
+    if result.status == "queued" and result.entry_kind == "decision":
+        reply = (
+            "Proposed, not decided yet. It is on this laptop only and will be sent once possible. "
+            "It takes effect then, unless someone else has changed the topic. In that case both "
+            f"are shown as a clash. Tell the user. {result.message}"
+        )
+        if result.current:
+            reply += f"\nIt would replace:\n{render_entry(result.current)}"
+    elif result.status == "queued":
         reply = (
             "Saved on this laptop only, not shared yet. It will be sent automatically once "
             f"possible. {result.message}"
         )
     else:
         reply = f"Saved as {result.entry.id}."
+        if similar := result.entry.similar_topics:
+            reply += (
+                f" Similar topics already exist: {', '.join(similar)}. If one is about the same "
+                "thing, check that the two agree."
+            )
+        reply += news(result.entry.new_decisions)
     if result.hidden:
         count = len(result.hidden)
         reply += (
@@ -127,6 +149,20 @@ def save_reply(result: SaveResult) -> str:
             f"({', '.join(sorted(set(result.hidden)))}). Don't put secrets in notes."
         )
     return reply
+
+
+def news(decisions: list[Entry]) -> str:
+    """Decisions by others that this agent hasn't seen."""
+    if not decisions:
+        return ""
+    if len(decisions) > NEWS_LIMIT:
+        return (
+            f"\n\n{len(decisions)} decisions were made by others since you last looked. "
+            "Call get_context before you go on."
+        )
+    return "\n".join(
+        ["\n\nDecided by others since you last looked:", *map(render_entry, decisions)]
+    )
 
 
 def build_server(session: Session) -> MCPServer:
@@ -139,9 +175,12 @@ def build_server(session: Session) -> MCPServer:
         the decisions to follow. Call this first, before any other work."""
         _, client = session.project()
         try:
-            return render_brief(client.context())
+            result = client.context()
         except Refused as e:
             raise ToolError(e.message) from None
+        if result.context and not result.cached_at:
+            session.seen = result.context.last_seq
+        return render_brief(result)
 
     @tool(annotations=ADDS_ONLY, structured_output=False)
     def save_progress(
@@ -184,7 +223,10 @@ def build_server(session: Session) -> MCPServer:
         ] = None,
         replaces: Annotated[
             str | None,
-            Field(description="The ID of the decision this changes, shown in get_context."),
+            Field(
+                description="Needed when changing a decision: the ID of the current one, "
+                "shown in get_context."
+            ),
         ] = None,
     ) -> str:
         """Record a choice that other agents and teammates must follow, or change one."""

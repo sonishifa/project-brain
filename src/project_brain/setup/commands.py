@@ -253,7 +253,8 @@ def restore(file: Path, db: Path) -> None:
 def to_markdown(name: str, entries: list[Entry]) -> str:
     """`entries` are oldest first."""
     decisions = [e for e in entries if e.kind == "decision"]
-    current = {e.topic: e for e in decisions}  # a later one replaces an earlier one
+    # An older server gives no status. There, a later decision replaces an earlier one.
+    current = {e.topic: e for e in decisions if e.status in ("current", None)}
     sections = [
         ("Current decisions", [current[topic] for topic in sorted(current)]),
         ("All decisions, oldest first", decisions),
@@ -274,6 +275,8 @@ def entry_to_markdown(entry: Entry) -> list[str]:
     source = [entry.author, AGENTS.get(entry.agent, entry.agent), when]
     if entry.branch:
         source.append(f"branch {entry.branch}")
+    if entry.status in ("clash", "settled"):
+        source.append("made offline and clashed, so not in effect")
     lines = [f"### {entry.topic or 'Progress'} [{entry.id}]", ", ".join(source)]
     if entry.redacted:
         return [*lines, "", "(removed by the project owner)"]
