@@ -21,6 +21,28 @@ def main() -> None:
         default=120,
         help="requests per minute for each device; 0 turns it off, for experiments only",
     )
+
+    init = commands.add_parser("init", help="start a project and connect this folder")
+    init.add_argument("--server", default="http://127.0.0.1:4747", help="the server's address")
+    init.add_argument("--name", help="the project's name (default: the folder's name)")
+    init.add_argument("--me", help="your name, shown to teammates (default: your Git name)")
+    init.add_argument("--setup-key", help="the server's setup key (asked for if missing)")
+    init.add_argument("--antigravity", action="store_true", help="also set up Antigravity")
+    join = commands.add_parser("join", help="connect this laptop with an invite")
+    join.add_argument("invite")
+    for command in (init, join):
+        command.add_argument("--device-name", help="a name for this laptop (default: its own)")
+    invite = commands.add_parser("invite", help="invite a teammate, or your own second laptop")
+    who = invite.add_mutually_exclusive_group(required=True)
+    who.add_argument("name", nargs="?", help="the teammate's name")
+    who.add_argument("--device", action="store_true", help="for another laptop of yours")
+    revoke = commands.add_parser("revoke", help="end someone's access (owner only)")
+    revoke.add_argument("name")
+    revoke.add_argument("--device", help="end access for this laptop only")
+    redact = commands.add_parser("redact", help="blank a saved note for good (owner only)")
+    redact.add_argument("id")
+    export = commands.add_parser("export", help="write the whole memory to a Markdown file")
+    export.add_argument("file", type=Path)
     args = parser.parse_args()
 
     if args.command == "mcp":
@@ -33,3 +55,7 @@ def main() -> None:
         from project_brain.server.app import serve as run_server
 
         run_server(args.db, args.host, args.port, args.rate_limit)
+    else:
+        from project_brain.setup.commands import run
+
+        run(args)
