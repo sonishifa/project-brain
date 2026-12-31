@@ -353,3 +353,27 @@ def test_setup_key_from_the_environment(tmp_path):
     assert load_setup_key(db, {"BRAIN_SETUP_KEY": "a" * 16}) == ("a" * 16, False)
     with pytest.raises(ValueError, match="16"):
         load_setup_key(db, {"BRAIN_SETUP_KEY": "short"})
+
+
+def test_setup_key_appears_in_hosting_logs(tmp_path):
+    """Output to a log isn't a terminal, and must not wait until the server stops."""
+    import socket
+    import subprocess
+    import sys
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    code = "from project_brain.cli import main; main()"
+    options = ["serve", "--db", str(tmp_path / "brain.db"), "--port", str(port)]
+    server = subprocess.Popen(
+        [sys.executable, "-c", code, *options], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    )
+    try:
+        shown = b"".join(server.stdout.readline() for _ in range(4)).decode()
+    finally:
+        server.kill()
+        server.wait()
+        server.stdout.close()
+    assert (tmp_path / "brain.db.setup-key").read_text().strip() in shown
+    assert str(tmp_path / "brain.db") in shown

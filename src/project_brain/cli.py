@@ -2,7 +2,11 @@
 
 import argparse
 import os
+import sys
 from pathlib import Path
+
+
+DATABASE_HELP = "the database file (default: ~/.brain/server/brain.db)"
 
 
 def main() -> None:
@@ -14,7 +18,7 @@ def main() -> None:
     serve = commands.add_parser("serve", help="run the shared server")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=4747)
-    serve.add_argument("--db", type=Path, default=Path("brain.db"), help="the database file")
+    serve.add_argument("--db", type=Path, help=DATABASE_HELP)
     serve.add_argument(
         "--rate-limit",
         type=int,
@@ -43,6 +47,12 @@ def main() -> None:
     redact.add_argument("id")
     export = commands.add_parser("export", help="write the whole memory to a Markdown file")
     export.add_argument("file", type=Path)
+    commands.add_parser("doctor", help="find setup problems and how to fix them")
+    backup = commands.add_parser("backup", help="copy the server's database to a new file")
+    restore = commands.add_parser("restore", help="put a backup in place (stop the server first)")
+    for command in (backup, restore):
+        command.add_argument("file", type=Path)
+        command.add_argument("--db", type=Path, help=DATABASE_HELP)
     args = parser.parse_args()
 
     if args.command == "mcp":
@@ -52,9 +62,14 @@ def main() -> None:
 
         run_mcp(start_folder(os.environ, Path.cwd()))
     elif args.command == "serve":
+        from project_brain.helper.config import default_database
         from project_brain.server.app import serve as run_server
+        from project_brain.server.backup import BackupError
 
-        run_server(args.db, args.host, args.port, args.rate_limit)
+        try:
+            run_server(args.db or default_database(), args.host, args.port, args.rate_limit)
+        except BackupError as e:
+            sys.exit(f"brain: {e}")
     else:
         from project_brain.setup.commands import run
 

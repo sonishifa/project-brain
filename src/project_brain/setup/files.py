@@ -38,21 +38,26 @@ class CannotEdit(Exception):
     """This file can't be changed without a risk of damaging it."""
 
 
-def apply_setup(root: Path, config: ProjectConfig, antigravity: bool = False) -> list[SetupChange]:
+def apply_setup(
+    root: Path, config: ProjectConfig, antigravity: bool = False, dry_run: bool = False
+) -> list[SetupChange]:
+    """With dry_run, only report what would change."""
     settings = config.model_dump_json(indent=2)
     changes = [
-        edit(root, str(PROJECT_FILE), lambda _: settings + "\n", settings),
-        edit(root, ".mcp.json", add_to_json, JSON_SNIPPET),
-        edit(root, ".codex/config.toml", add_to_toml, TOML_SNIPPET),
-        edit(root, "AGENTS.md", add_block, BLOCK),
-        edit(root, "CLAUDE.md", add_block_for_claude, BLOCK),
+        edit(root, PROJECT_FILE.as_posix(), lambda _: settings + "\n", settings, dry_run),
+        edit(root, ".mcp.json", add_to_json, JSON_SNIPPET, dry_run),
+        edit(root, ".codex/config.toml", add_to_toml, TOML_SNIPPET, dry_run),
+        edit(root, "AGENTS.md", add_block, BLOCK, dry_run),
+        edit(root, "CLAUDE.md", add_block_for_claude, BLOCK, dry_run),
     ]
     if antigravity:
-        changes.append(edit(root, ".agents/mcp_config.json", add_to_json, JSON_SNIPPET))
+        changes.append(edit(root, ".agents/mcp_config.json", add_to_json, JSON_SNIPPET, dry_run))
     return changes
 
 
-def edit(root: Path, name: str, change: Callable[[str | None], str], snippet: str) -> SetupChange:
+def edit(
+    root: Path, name: str, change: Callable[[str | None], str], snippet: str, dry_run: bool
+) -> SetupChange:
     """`change` gets the file's text, or None if there is no file."""
     try:
         path = (root / name).resolve()
@@ -68,7 +73,8 @@ def edit(root: Path, name: str, change: Callable[[str | None], str], snippet: st
             if re.search(r"(?<!\r)\n", before):
                 raise CannotEdit  # mixed line endings can't be put back
             after = after.replace("\n", "\r\n")
-        write(path, after)
+        if not dry_run:
+            write(path, after)
     except (CannotEdit, OSError, UnicodeDecodeError):
         return SetupChange(file=name, action="manual", snippet=snippet)
     return SetupChange(file=name, action="created" if before is None else "updated")

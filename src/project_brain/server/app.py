@@ -8,8 +8,9 @@ import sqlite3
 import threading
 import time
 from collections import defaultdict, deque
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import asynccontextmanager
+from functools import partial
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated
@@ -337,14 +338,32 @@ def load_setup_key(db_path: Path, environ: Mapping[str, str]) -> tuple[str, bool
 
 
 def serve(db_path: Path, host: str, port: int, rate_limit: int) -> None:
+    from project_brain.server.backup import back_up_daily, running
+
+    db_path = db_path.expanduser().resolve()
+    db_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with running(db_path):
+        stop = threading.Event()
+        start_server(db_path, host, port, rate_limit, lambda: back_up_daily(db_path, stop))
+        stop.set()
+
+
+def start_server(
+    db_path: Path, host: str, port: int, rate_limit: int, daily: Callable[[], None]
+) -> None:
     import uvicorn
 
+    # Hosting services show output only once it is flushed.
+    say = partial(print, flush=True)
     setup_key, is_new = load_setup_key(db_path, os.environ)
     app = create_app(db_path, setup_key, rate_limit)
-    print(f"Project Brain is running at http://{host}:{port}")
+    say(f"Project Brain: http://{host}:{port}")
+    say(f"Database: {db_path}")
+    say(f"Daily backups: {db_path.parent / 'backups'}")
     if is_new:
-        print(f"Setup key, needed to create projects and shown only once: {setup_key}")
+        say(f"Setup key, needed to create projects and shown only once: {setup_key}")
     if host not in ("127.0.0.1", "localhost", "::1"):
-        print("Other computers can reach this server. Put HTTPS in front of it.")
+        say("Other computers can reach this server. Put HTTPS in front of it.")
+    threading.Thread(target=daily, daemon=True).start()
     # No access log: search addresses contain what people searched for.
     uvicorn.run(app, host=host, port=port, access_log=False, log_level="warning")

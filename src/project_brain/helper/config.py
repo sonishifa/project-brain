@@ -68,6 +68,11 @@ def brain_home() -> Path:
     return Path(os.environ.get("BRAIN_HOME") or Path.home() / ".brain")
 
 
+def default_database() -> Path:
+    """The server's database, wherever `brain serve` is run from."""
+    return brain_home() / "server" / "brain.db"
+
+
 def start_folder(environ: Mapping[str, str], cwd: Path) -> Path:
     """Where the agent was opened."""
     return Path(environ.get("CLAUDE_PROJECT_DIR") or cwd)

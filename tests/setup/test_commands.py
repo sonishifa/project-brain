@@ -218,3 +218,60 @@ def test_export_does_not_replace_a_file(asha):
     (asha.project / "notes.md").write_text("mine")
     assert "already exists" in asha.brain("export", "notes.md", fails=True)
     assert (asha.project / "notes.md").read_text() == "mine"
+
+
+# --- The server's own files -----------------------------------------------
+
+
+def test_serve_uses_the_same_database_from_any_folder(person, monkeypatch):
+    from project_brain.server import app
+
+    opened = []
+    monkeypatch.setattr(app, "serve", lambda db, *_: opened.append(db))
+    asha = person("Asha")
+    asha.brain("serve")
+    asha.project = asha.home
+    asha.brain("serve")
+    assert opened == [asha.home / ".brain" / "server" / "brain.db"] * 2
+
+
+def local_key(person, key):
+    folder = person.home / ".brain" / "server"
+    folder.mkdir(parents=True)
+    (folder / "brain.db.setup-key").write_text(key + "\n")
+
+
+def test_init_finds_the_key_of_a_server_on_this_computer(person, brain):
+    asha = person("Asha")
+    local_key(asha, brain.setup_key)
+    assert "Created" in asha.brain("init", "--server", brain.url)
+
+
+def test_wrong_key_explains_which_one_to_use(person, brain):
+    asha = person("Asha")
+    local_key(asha, "k" * 48)
+    error = asha.brain("init", "--server", brain.url, fails=True)
+    assert "setup-key" in error and "--setup-key" in error
+
+
+def test_local_key_is_never_sent_to_another_computer(person):
+    asha = person("Asha")
+    local_key(asha, "k" * 48)
+    error = asha.brain("init", "--server", "https://brain.invalid", fails=True)
+    assert "--setup-key" in error and "reach" not in error
+
+
+def test_doctor_reports_problems_in_its_exit_code(asha, person, monkeypatch):
+    monkeypatch.setattr("shutil.which", lambda *_, **__: "/bin/brain")
+    assert "ok       server" in asha.brain("doctor")
+    assert person("Ravi").brain("doctor", fails=True) == 1
+
+
+def test_backup_and_restore_commands(asha, brain, tmp_path):
+    entry = asha.save(done="x", next="y")
+    copy = str(tmp_path / "copy.db")
+    assert "copy.db" in asha.brain("backup", copy, "--db", str(brain.db_path))
+    brain.stop()
+    assert "kept" in asha.brain("restore", copy, "--db", str(brain.db_path))
+    brain.start()
+    assert asha.client().entry(entry.id)

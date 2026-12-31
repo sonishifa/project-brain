@@ -3,6 +3,7 @@
 import os
 import re
 import sqlite3
+import tempfile
 from collections.abc import Iterator, Sequence
 from datetime import datetime, timezone
 from importlib import resources
@@ -66,7 +67,7 @@ def current_version(db: sqlite3.Connection) -> int:
 
 def apply(db: sqlite3.Connection, path: Path, migration: Migration) -> None:
     if current_version(db) > 0:
-        db.execute("VACUUM INTO ?", (str(unused_name(path, migration.number)),))
+        copy_database(db, unused_name(path, migration.number))
     db.execute("BEGIN IMMEDIATE")
     try:
         # Another process may have upgraded while we waited for the lock.
@@ -81,6 +82,18 @@ def apply(db: sqlite3.Connection, path: Path, migration: Migration) -> None:
     except BaseException:
         db.execute("ROLLBACK")
         raise
+
+
+def copy_database(db: sqlite3.Connection, out: Path) -> None:
+    """Write a complete copy to a new file that only this user can read."""
+    # SQLite makes the file readable by everyone, so make it in a private folder.
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".brain-copy-") as folder:
+        copy = Path(folder) / "copy.db"
+        db.execute("VACUUM INTO ?", (str(copy),))
+        copy.chmod(0o600)
+        with copy.open("r+b") as file:
+            os.fsync(file.fileno())
+        copy.rename(out)
 
 
 def unused_name(path: Path, number: int) -> Path:

@@ -17,6 +17,7 @@ from project_brain.helper.config import (
     ConfigError,
     ProjectConfig,
     check_server,
+    default_database,
     find_project,
     get_token,
     is_this_computer,
@@ -25,6 +26,7 @@ from project_brain.helper.config import (
 )
 from project_brain.helper.queue import Cache
 from project_brain.models import NAME_LIMIT, Context, Entry
+from project_brain.server.backup import BackupError
 from project_brain.setup.files import SetupChange, apply_setup
 
 SETUP_KEY_VARIABLE = "BRAIN_SETUP_KEY"
@@ -69,17 +71,20 @@ def init(
     except ValueError as e:
         raise CommandError(str(e)) from None
     read_tokens()  # stop now if the token couldn't be saved later
-    key = setup_key or os.environ.get(SETUP_KEY_VARIABLE) or ask_setup_key()
+    key = setup_key or os.environ.get(SETUP_KEY_VARIABLE) or local_key(server) or ask_setup_key()
     name = name or root.name[:NAME_LIMIT]
     me = me or (git("config", "user.name") or getpass.getuser())[:NAME_LIMIT]
-    made = call(
-        server,
-        "POST",
-        "/v1/projects",
-        dict[str, str],
-        key,
-        {"name": name, "owner": me, "device": device or this_device()},
-    )
+    about = {"name": name, "owner": me, "device": device or this_device()}
+    try:
+        made = call(server, "POST", "/v1/projects", dict[str, str], key, about)
+    except Refused as e:
+        if e.status != 401:
+            raise
+        raise CommandError(
+            "The server refused this setup key. brain serve prints which database it is using. "
+            "The right key is in the file beside it that ends in .setup-key; pass it with "
+            "--setup-key."
+        ) from None
     config = ProjectConfig(server=server, project_id=made["project_id"], name=name)
     save_token(config, made["token"])
     print(f"Created {name}. You are its owner, {me}.")
@@ -125,8 +130,19 @@ def refuse_home(root: Path) -> None:
         )
 
 
+def local_key(server: str) -> str | None:
+    """On your own computer the key is already here. It is never sent anywhere else."""
+    if not is_this_computer(server):
+        return None
+    database = default_database()
+    try:
+        return database.with_name(f"{database.name}.setup-key").read_text().strip() or None
+    except OSError:
+        return None
+
+
 def ask_setup_key() -> str:
-    where = "The server prints it the first time it starts, and keeps it in brain.db.setup-key."
+    where = "It is in the file ending in .setup-key, beside the server's database."
     if not sys.stdin.isatty():
         raise CommandError(f"Give the server's setup key with --setup-key. {where}")
     print(where)
@@ -198,6 +214,36 @@ def export(file: Path) -> None:
     except FileExistsError:
         raise CommandError(f"{file} already exists. Choose another name.") from None
     print(f"Wrote {len(entries)} entries to {file}. It is for reading and can't be imported.")
+
+
+def doctor() -> None:
+    from project_brain.setup.doctor import run_doctor
+
+    checks = run_doctor(Path.cwd(), os.environ)
+    labels = {"ok": "ok", "info": "note", "warning": "check", "problem": "PROBLEM"}
+    for check in checks:
+        print(f"{labels[check.status]:<9}{check.name}")
+        if check.fix:
+            print("         " + check.fix.replace("\n", "\n         "))
+    if any(c.status == "problem" for c in checks):
+        sys.exit(1)
+
+
+def backup(file: Path, db: Path) -> None:
+    from project_brain.server import backup as copies
+
+    copies.backup(db, file)
+    print(f"Copied {db} to {file}. Keep a copy on another computer too.")
+
+
+def restore(file: Path, db: Path) -> None:
+    from project_brain.server import backup as copies
+
+    kept = copies.restore(file, db)
+    print(f"{db} now has the contents of {file}. Start the server with brain serve.")
+    if kept:
+        print(f"The old database was kept at {kept}.")
+    print("Notes redacted after the backup was made are readable again. Redact them again.")
 
 
 def to_markdown(name: str, entries: list[Entry]) -> str:
@@ -291,7 +337,13 @@ def run(args: Any) -> None:
                 redact(args.id)
             case "export":
                 export(args.file)
+            case "doctor":
+                doctor()
+            case "backup":
+                backup(args.file, args.db or default_database())
+            case "restore":
+                restore(args.file, args.db or default_database())
     except Refused as e:
         sys.exit(f"brain: {e.message}")
-    except (CommandError, ConfigError, OSError) as e:
+    except (CommandError, ConfigError, BackupError, OSError) as e:
         sys.exit(f"brain: {e}")
