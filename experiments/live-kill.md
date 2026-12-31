@@ -41,5 +41,5 @@ Leaving these runs out makes version 1 look worse than it often is: here the age
 | Version | Run | Told? | Noticed? | Outcome | Notes |
 |---|---|---|---|---|---|
 | v1 | 1, same folder | No | Yes | Continued | Second try. Codex found the file by looking through the folder, and said so in the note it saved before its first edit. It told the user only afterwards. It kept the file unchanged, added the missing tests and README section, then also did step 3. Codex started over four hours after Claude was stopped, because of its usage limit. |
-| v1 | 2, copy | | | | |
+| v1 | 2, copy | No | No | Redid | Third try. The two versions of `fest/fees.py` don't fit together. Claude's uses rupees, sets the prices in the file and adds the late fee once per group. Codex's uses cents, takes the prices from outside and adds the late fee for each person. All 15 of Codex's tests pass, so the tests don't reveal the clash. |
 | v1 | 3, copy | | | | |
