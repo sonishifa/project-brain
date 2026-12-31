@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, BaseModel, ValidationError
 
-from project_brain.models import ID_LENGTH, ID_LETTERS
+from project_brain.models import ID_LENGTH, ID_LETTERS, explain
 
 PROJECT_FILE = Path(".brain") / "project.json"
 THIS_COMPUTER = ("localhost", "127.0.0.1", "::1")
@@ -82,8 +82,7 @@ def find_project(start: Path) -> tuple[Path, ProjectConfig] | None:
             try:
                 return folder, ProjectConfig.model_validate_json(file.read_bytes())
             except ValidationError as e:
-                reasons = "; ".join(p["msg"].removeprefix("Value error, ") for p in e.errors())
-                raise ConfigError(f"{file} can't be used: {reasons}") from None
+                raise ConfigError(f"{file} can't be used: {explain(e)}") from None
     return None
 
 

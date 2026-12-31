@@ -1,6 +1,7 @@
 """The `brain` command."""
 
 import argparse
+import os
 from pathlib import Path
 
 
@@ -24,9 +25,10 @@ def main() -> None:
 
     if args.command == "mcp":
         # Imported here so other commands start quickly.
+        from project_brain.helper.config import start_folder
         from project_brain.helper.mcp_server import run_mcp
 
-        run_mcp(Path.cwd())
+        run_mcp(start_folder(os.environ, Path.cwd()))
     elif args.command == "serve":
         from project_brain.server.app import serve as run_server
 

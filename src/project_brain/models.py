@@ -5,7 +5,14 @@ import secrets
 from datetime import timezone
 from typing import Annotated, Literal, TypeVar
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    Field,
+    ValidationError,
+    model_validator,
+)
 
 from project_brain.secret_filter import filter_secrets
 
@@ -119,6 +126,11 @@ def check_text(name: str, text: str | None, limit: int, *, required: bool) -> No
             f"{name} is {len(text):,} characters and the limit is {limit:,}. "
             "Nothing was saved. Please rewrite it shorter, keeping any exceptions."
         )
+
+
+def explain(error: ValidationError) -> str:
+    """What is wrong, in plain words and without repeating the text."""
+    return "; ".join(e["msg"].removeprefix("Value error, ") for e in error.errors())
 
 
 class Entry(EntryFields):

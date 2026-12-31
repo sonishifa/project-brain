@@ -5,6 +5,7 @@ this laptop. Every wait has a time limit, so the brain can't stall an agent.
 """
 
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -16,12 +17,20 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from project_brain.helper.config import ConfigError, ProjectConfig, get_token, is_this_computer
 from project_brain.helper.queue import Cache, Queue
-from project_brain.models import Context, Entry, NewEntry, new_id, without_secrets
+from project_brain.models import (
+    ID_LETTERS,
+    Context,
+    Entry,
+    NewEntry,
+    new_id,
+    without_secrets,
+)
 
 log = logging.getLogger("project_brain")
 
 T = TypeVar("T")
 PERMANENT = (400, 409, 413)  # trying again would give the same answer
+GRACE = 0.5  # seconds for Git and other work before a save's time limit shrinks
 BUSY = "Earlier saves are still being sent."
 NOT_JOINED = "This laptop isn't connected to the project yet. Ask for an invite and run brain join."
 
@@ -87,9 +96,12 @@ class BrainClient:
         """Start the server waking up, then keep the queue moving."""
         threading.Thread(target=self._background, daemon=True).start()
 
-    def save(self, entry: NewEntry) -> SaveResult:
+    def save(self, entry: NewEntry, started: float | None = None) -> SaveResult:
+        """`started` is when the agent asked, so that all the work shares one limit."""
         entry, hidden = without_secrets(entry)
-        result = self._save(entry)
+        now = time.monotonic()
+        deadline = min(now, (started or now) + GRACE) + self._patience()
+        result = self._save(entry, deadline)
         result.hidden = hidden
         return result
 
@@ -116,6 +128,8 @@ class BrainClient:
         return self._request("GET", "/v1/search", list[Entry], params={"q": query})
 
     def entry(self, entry_id: str) -> Entry | None:
+        if not re.fullmatch(f"[pd]_[{ID_LETTERS}]+", entry_id):
+            return None  # it becomes part of an address, so nothing else is allowed
         try:
             return self._request("GET", f"/v1/entries/{entry_id}", Entry)
         except Refused as e:
@@ -134,14 +148,13 @@ class BrainClient:
 
     # --- Saving -----------------------------------------------------------
 
-    def _save(self, entry: NewEntry) -> SaveResult:
-        deadline = time.monotonic() + self._patience()
+    def _save(self, entry: NewEntry, deadline: float) -> SaveResult:
         problem: Refused | None = None
         # If the last try failed, don't make the agent wait again. The
         # background check finds out when the server is back.
         if self._offline:
             problem = Offline("offline", self._cannot_reach())
-        elif not self._sending.acquire(timeout=self._patience()):
+        elif not self._sending.acquire(timeout=max(deadline - time.monotonic(), 0)):
             problem = Offline("busy", BUSY)
         else:
             try:
@@ -260,11 +273,12 @@ class BrainClient:
 
     def _background(self) -> None:
         self._try(lambda: self._request("GET", "/health", dict))
-        while not self._closed.wait(self._interval):
+        while not self._closed.is_set():
             if self.queue.files():
                 self._try(self.flush)
             elif self._offline:
                 self._try(lambda: self._request("GET", "/health", dict))
+            self._closed.wait(self._interval)
 
     def _try(self, action: Callable[[], object]) -> None:
         try:
