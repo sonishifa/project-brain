@@ -13,19 +13,22 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import TypeVar
 
 from project_brain.models import (
-    NAME_LIMIT,
     Caller,
     Context,
     DecisionBody,
     Entry,
     NewEntry,
     ProgressBody,
-    normalise_topic,
+    clean_name,
     random_letters,
 )
+from project_brain.secret_filter import filter_secrets
 from project_brain.server.db import connect, open_db
+
+AnyEntry = TypeVar("AnyEntry", NewEntry, Entry)
 
 INVITE_LIFETIME = timedelta(days=7)
 BLANK = {"progress": ProgressBody(done="", next=""), "decision": DecisionBody(choice="", why="")}
@@ -236,6 +239,7 @@ class Store:
 
     def add_entry(self, caller: Caller, entry: NewEntry) -> Entry:
         """Save an entry. Sending the same one again returns the stored copy."""
+        entry = without_secrets(entry)
         with self._write() as db:
             stored = self.entry(caller.project_id, entry.id)
             if stored is not None:
@@ -302,6 +306,12 @@ class Store:
             redactions=sum(e.redacted for e in newest_first),
         )
 
+    def redactions(self, project_id: str) -> int:
+        return self._db.execute(
+            "SELECT count(*) FROM entries WHERE project_id = ? AND redacted_at IS NOT NULL",
+            (project_id,),
+        ).fetchone()[0]
+
     def search(self, project_id: str, query: str, limit: int = 10) -> list[Entry]:
         """Entries containing any of the words, best match first."""
         # Quoting each word stops FTS5 reading it as a command such as AND or NEAR.
@@ -337,15 +347,17 @@ class Store:
         return True
 
 
-def clean_name(name: str) -> str:
-    name = " ".join(name.split())
-    if not name or len(name) > NAME_LIMIT:
-        raise ValueError(f"A name must have 1 to {NAME_LIMIT} characters")
-    return name
+def without_secrets(entry: AnyEntry) -> AnyEntry:
+    text = {name: filter_secrets(value)[0] for name, value in entry.body if value is not None}
+    return entry.model_copy(update={"body": entry.body.model_copy(update=text)})
 
 
 def is_same_save(stored: Entry, entry: NewEntry) -> bool:
-    """Compare everything the laptop sent except sent_at, which changes on every retry."""
+    """Compare everything the laptop sent except sent_at, which changes on every retry.
+
+    The stored text is filtered again, because the filter may have improved since.
+    """
+    stored = without_secrets(stored)
     sent = entry.model_dump(exclude={"sent_at"})
     kept = stored.model_dump(include=set(sent)) | {"created_at": stored.laptop_created_at}
     return sent == kept

@@ -63,4 +63,6 @@ CREATE TABLE entries (
 
 CREATE INDEX entries_by_time ON entries (project_id, kind, created_at, seq);
 
+CREATE INDEX redacted_entries ON entries (project_id) WHERE redacted_at IS NOT NULL;
+
 CREATE VIRTUAL TABLE entries_search USING fts5 (text, tokenize = 'porter unicode61');

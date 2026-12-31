@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "A shared project memory for coding agents and teammates"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.115",
+    "httpx2>=2.10",
     "mcp>=2.4,<3",
     "pydantic>=2.12",
+    "uvicorn>=0.31",
 ]
 
 [project.scripts]

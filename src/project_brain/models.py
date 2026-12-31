@@ -37,6 +37,16 @@ def normalise_topic(topic: str) -> str:
     return re.sub(r"[\s_-]+", "_", topic.strip().lower()).strip("_")
 
 
+def clean_name(name: str) -> str:
+    name = " ".join(name.split())
+    if not name or len(name) > NAME_LIMIT:
+        raise ValueError(f"must have 1 to {NAME_LIMIT} characters")
+    return name
+
+
+Name = Annotated[str, AfterValidator(clean_name)]
+
+
 class ProgressBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     done: str
