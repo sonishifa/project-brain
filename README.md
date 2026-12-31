@@ -111,10 +111,14 @@ The server is one small program with one database file. Any host that can run th
 **Example: Railway.** In December 2026 its free plan needed no card and included a small disk. Check the current terms first.
 
 1. Fork this repository, then create a Railway project from your fork. It finds the `Dockerfile` by itself.
-2. Add a volume to the service with the mount path `/data`. **Without it, every update deletes your notes.**
-3. Add a variable named `BRAIN_SETUP_KEY` with a long random value. Make one with `uv run python -c "import secrets; print(secrets.token_hex(24))"`. Keep it private: anyone who has it can create projects on your server.
-4. Generate a public domain for the service, then open `https://<your domain>/health`. You should see `"ok": true`.
-5. Run `brain init --server https://<your domain>` and paste the setup key when asked.
+2. Attach a disk: right-click the service box, choose **Attach volume** and set the mount path to exactly `/data`. **Without it, every update deletes your notes.**
+3. Click the service box and open its **Variables** tab (in Railway, not GitHub). Add two:
+   - `BRAIN_SETUP_KEY`: a long random value. Make one with `python3 -c "import secrets; print(secrets.token_hex(24))"`. Keep it private: anyone who has it can create projects on your server.
+   - `PORT`: `4747`
+4. Deploy the changes. Then, in the service's **Settings**, find **Networking** and choose **Generate Domain**, with port `4747` if it asks.
+5. Open `https://<your domain>/health`. You should see `"ok":true`.
+6. In your project's folder, run `brain init --server https://<your domain>`. When it asks for the setup key, paste the value from step 3. Nothing appears as you paste.
+7. Before you rely on it, save a note, choose **Redeploy** in the service's **Deployments** tab, and check with `brain export memory.md` that the note is still there.
 
 Free servers may sleep when idle, so the first request can take a few seconds.
 
