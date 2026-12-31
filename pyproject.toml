@@ -3,6 +3,8 @@ name = "project-brain"
 version = "0.1.0"
 description = "A shared project memory for coding agents and teammates"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",

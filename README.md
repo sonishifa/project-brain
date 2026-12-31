@@ -143,3 +143,7 @@ uv run pytest -n auto
 - `src/project_brain/server/`: the shared server and its database
 - `src/project_brain/helper/`: what each agent starts, with the four tools
 - `src/project_brain/setup/`: the commands people type
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and share it, as long as you keep the copyright notice.
