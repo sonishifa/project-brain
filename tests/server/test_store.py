@@ -173,8 +173,8 @@ def test_slow_delivery_does_not_change_the_order(store, owner, progress, clock, 
     created = laptop + timedelta(seconds=5)
     store.add_entry(owner, progress(done="Second", created_at=created, sent_at=sent))
 
-    latest = store.context(owner.project_id).progress
-    assert [e.body.done for e in latest] == ["Second", "First"]
+    assert [e.body.done for e in store.all_entries(owner.project_id)] == ["First", "Second"]
+    assert [e.body.done for e in store.context(owner.project_id).progress] == ["Second"]
 
 
 def test_late_save_is_not_latest(store, owner, progress, clock):
@@ -184,8 +184,8 @@ def test_late_save_is_not_latest(store, owner, progress, clock):
     clock.forward(hours=1)
     store.add_entry(owner, progress(done="Older", created_at=ten, sent_at=clock.now))
 
-    done = [e.body.done for e in store.context(owner.project_id).progress]
-    assert done == ["Newer", "Older"]
+    assert [e.body.done for e in store.all_entries(owner.project_id)] == ["Older", "Newer"]
+    assert [e.body.done for e in store.context(owner.project_id).progress] == ["Newer"]
 
 
 # --- Reading --------------------------------------------------------------

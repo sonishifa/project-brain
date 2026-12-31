@@ -144,7 +144,8 @@ def test_the_newest_decision_and_step_come_first(asha):
     [*_, brief] = asha.run(
         decide("plan", "New plan", replaces=id_in(reply)), save("Step 1"), save("Step 2"), READ
     )
-    assert brief.index("New plan") < brief.index("Step 2") < brief.index("Step 1")
+    assert brief.index("New plan") < brief.index("Step 2")
+    assert "Step 1" not in brief and "2 more notes" in brief  # the old plan and step
     assert "PLAN: New plan" in brief and "PLAN: Old plan" not in brief
 
 
@@ -187,7 +188,7 @@ def test_saves_record_the_session_and_git_position(asha, db):
     asha.git("commit", "--allow-empty", "-m", "x")
     asha.run(save(), save())
     asha.run(save(), agent="codex-mcp-client")
-    third, second, first = db.context(asha.project_id).progress
+    first, second, third = db.all_entries(asha.project_id)
     assert first.session_id == second.session_id != third.session_id
     assert (third.agent, third.branch) == ("codex-mcp-client", "emails")
     assert re.fullmatch("[0-9a-f]{40}", third.commit)
@@ -402,9 +403,9 @@ def test_offline_changes_follow_each_other(asha, brain, db):
     asha.run(decide(choice="B"), decide(choice="C"))
     brain.start()
     asha.run(READ)
+    assert [d.body.choice for d in db.all_entries(asha.project_id)] == ["A", "B", "C"]
     context = db.context(asha.project_id)
-    assert [d.body.choice for d in context.decisions] == ["C", "B", "A"]
-    assert context.clashes == []
+    assert [d.body.choice for d in context.decisions] == ["C"] and context.clashes == []
 
 
 def test_offline_change_based_on_an_old_id_is_refused(asha, brain):

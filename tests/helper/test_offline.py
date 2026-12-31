@@ -79,8 +79,8 @@ def test_save_and_read(client):
 
 def test_progress_is_queued_then_sent(client, brain):
     brain.stop()
-    assert client.save(progress("One")).status == "queued"
-    assert client.save(progress("Two")).status == "queued"
+    assert client.save(progress("One", session_id="s1")).status == "queued"
+    assert client.save(progress("Two", session_id="s2")).status == "queued"
     brain.start()
     client.flush()
 
@@ -91,10 +91,10 @@ def test_progress_is_queued_then_sent(client, brain):
 
 def test_queue_is_sent_before_a_new_save(client, brain):
     brain.stop()
-    client.save(progress("One"))
+    client.save(progress("One", session_id="s1"))
     brain.start()
     client.flush()
-    assert client.save(progress("Two")).status == "saved"
+    assert client.save(progress("Two", session_id="s2")).status == "saved"
     assert [e.body.done for e in client.context().context.progress] == ["Two", "One"]
 
 

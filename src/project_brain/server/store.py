@@ -19,7 +19,9 @@ from project_brain.models import (
     Context,
     DecisionBody,
     Entry,
+    HEADLINES,
     NewEntry,
+    Pointer,
     ProgressBody,
     clean_name,
     random_letters,
@@ -28,6 +30,12 @@ from project_brain.models import (
 from project_brain.server.db import connect, open_db
 
 INVITE_LIFETIME = timedelta(days=7)
+
+# What a fresh agent is sent. More than this wouldn't fit in what it reads.
+WHOLE_DECISIONS = 50  # besides the goal and the plan
+NAMED_DECISIONS = 100
+RECENT_SESSIONS = 10
+
 BLANK = {"progress": ProgressBody(done="", next=""), "decision": DecisionBody(choice="", why="")}
 
 # A decision's status is worked out when it is read, so entries are never edited.
@@ -367,21 +375,59 @@ class Store:
         return [to_entry(row) for row in rows]
 
     def context(self, project_id: str) -> Context:
-        """What a fresh agent needs."""
-        newest_first = self.all_entries(project_id)[::-1]
-        project = self._db.execute(
-            "SELECT name FROM projects WHERE id = ?", (project_id,)
-        ).fetchone()
-        return Context(
-            project_id=project_id,
-            project_name=project["name"],
-            decisions=[e for e in newest_first if e.version is not None],
-            progress=[e for e in newest_first if e.kind == "progress"],
-            clashes=[e for e in newest_first if e.status == "clash"],
-            total_entries=len(newest_first),
-            redactions=sum(e.redacted for e in newest_first),
-            last_seq=max((e.seq for e in newest_first), default=0),
-        )
+        """What a fresh agent needs. The size stays limited as the history grows."""
+        db = self._db
+        db.execute("BEGIN")  # so that every query sees the same moment
+        try:
+            project = db.execute("SELECT name FROM projects WHERE id = ?", (project_id,)).fetchone()
+            total, last_seq = db.execute(
+                "SELECT count(*), max(seq) FROM entries WHERE project_id = ?", (project_id,)
+            ).fetchone()
+            current = db.execute(
+                "SELECT e.seq, e.topic, e.id FROM entries e JOIN ("
+                "  SELECT topic, max(version) AS version FROM entries"
+                "  WHERE project_id = ? AND topic > '' AND version > 0 GROUP BY topic"
+                ") newest ON e.project_id = ? AND e.topic = newest.topic"
+                " AND e.version = newest.version ORDER BY e.created_at DESC, e.seq DESC",
+                (project_id, project_id),
+            ).fetchall()
+            headlines = [d for d in current if d["topic"] in HEADLINES]
+            others = [d for d in current if d["topic"] not in HEADLINES]
+            more = others[WHOLE_DECISIONS : WHOLE_DECISIONS + NAMED_DECISIONS]
+            latest = db.execute(
+                # SQLite takes seq from the row that has the highest time. Notes made at
+                # the same moment are told apart by adding seq, at a fixed width.
+                "SELECT seq, max(created_at || printf('%020d', seq)) AS latest FROM entries"
+                " WHERE project_id = ? AND kind = 'progress'"
+                " GROUP BY session_id ORDER BY latest DESC LIMIT ?",
+                (project_id, RECENT_SESSIONS),
+            ).fetchall()
+            clashes = db.execute(
+                "SELECT seq FROM entries"
+                " WHERE project_id = ? AND kind = 'decision' AND version IS NULL",
+                (project_id,),
+            ).fetchall()
+            return Context(
+                project_id=project_id,
+                project_name=project["name"],
+                decisions=self._entries(db, [*headlines, *others[:WHOLE_DECISIONS]]),
+                more_decisions=[Pointer(topic=d["topic"], id=d["id"]) for d in more],
+                decision_count=len(current),
+                progress=self._entries(db, latest),
+                clashes=[e for e in self._entries(db, clashes) if e.status == "clash"],
+                total_entries=total,
+                redactions=self.redactions(project_id),
+                last_seq=last_seq or 0,
+            )
+        finally:
+            db.execute("COMMIT")
+
+    def _entries(self, db: sqlite3.Connection, rows: list[sqlite3.Row]) -> list[Entry]:
+        """The whole entries behind these rows, newest first."""
+        found = [
+            db.execute(f"{ENTRY_COLUMNS} WHERE e.seq = ?", (row["seq"],)).fetchone() for row in rows
+        ]
+        return sorted(map(to_entry, found), key=lambda e: (e.created_at, e.seq), reverse=True)
 
     def redactions(self, project_id: str) -> int:
         return self._db.execute(

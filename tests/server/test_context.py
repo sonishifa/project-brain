@@ -1,0 +1,69 @@
+"""The server sends only what a fresh agent can use, however long the history is."""
+
+import re
+
+
+def test_only_current_decisions_are_sent(store, owner, decision):
+    first = store.add_entry(owner, decision())
+    second = store.add_entry(owner, decision(choice="Use Postgres.", replaces=first.id))
+    context = store.context(owner.project_id)
+    assert [d.id for d in context.decisions] == [second.id]
+    assert (context.decision_count, context.total_entries) == (1, 2)
+
+
+def test_older_decisions_are_sent_as_names(store, owner, decision, clock):
+    ids = {}
+    for topic in ("goal", "plan", *(f"topic {n}" for n in range(200))):
+        clock.forward(minutes=1)
+        ids[topic.replace(" ", "_")] = store.add_entry(owner, decision(topic=topic)).id
+    context = store.context(owner.project_id)
+
+    # The goal and the plan are the oldest here, and are still sent whole.
+    assert [d.topic for d in context.decisions] == [
+        *(f"topic_{n}" for n in range(199, 149, -1)),
+        "plan",
+        "goal",
+    ]
+    assert [p.topic for p in context.more_decisions] == [f"topic_{n}" for n in range(149, 49, -1)]
+    assert all(ids[p.topic] == p.id for p in context.more_decisions)
+    assert context.decision_count == 202
+
+
+def test_latest_note_of_the_ten_newest_sessions(store, owner, progress, clock):
+    for session in range(12):
+        for step in range(3):
+            clock.forward(minutes=1)
+            store.add_entry(owner, progress(f"{session}.{step}", session_id=f"s{session}"))
+    clock.forward(minutes=1)
+    store.add_entry(owner, progress("0.again", session_id="s0"))
+    done = [e.body.done for e in store.context(owner.project_id).progress]
+    assert done == ["0.again", *(f"{n}.2" for n in range(11, 2, -1))]
+
+
+def test_notes_made_at_the_same_moment_keep_their_order(store, owner, progress):
+    for n in range(5):
+        store.add_entry(owner, progress(f"Step {n}"))
+    assert [e.body.done for e in store.context(owner.project_id).progress] == ["Step 4"]
+
+
+def test_other_projects_are_never_included(store, owner, progress, decision):
+    other_id, token = store.create_project("other", owner="Ravi", device="laptop")
+    ravi = store.caller(token)
+    store.add_entry(ravi, progress("Secret plan"))
+    store.add_entry(ravi, decision())
+    context = store.context(owner.project_id)
+    assert (context.total_entries, context.decision_count, context.last_seq) == (0, 0, 0)
+    assert context.progress == context.decisions == context.more_decisions == []
+
+
+def test_reading_never_scans_whole_entries(store, owner, monkeypatch):
+    """Every query must use an index, or a long history makes each start slow."""
+    asked = []
+    store._db.set_trace_callback(asked.append)
+    store.context(owner.project_id)
+    store._db.set_trace_callback(None)
+    queries = [q for q in asked if q.lstrip().upper().startswith(("SELECT", "WITH"))]
+    assert queries
+    for query in queries:
+        for step in store._db.execute(f"EXPLAIN QUERY PLAN {query}").fetchall():
+            assert not re.match(r"SCAN (e|entries|later)\b", step["detail"]), step["detail"]

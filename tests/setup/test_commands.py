@@ -50,7 +50,7 @@ class Person:
         now = datetime.now(timezone.utc)
         entry = NewEntry(
             id=new_id(kind), kind=kind, topic=topic, body=body, agent="claude-code",
-            session_id="s", created_at=now, sent_at=now, replaces=replaces, proposed=proposed,
+            session_id=self.home.name, created_at=now, sent_at=now, replaces=replaces, proposed=proposed,
         )  # fmt: skip
         result = self.client().save(entry)
         assert result.status == "saved", result

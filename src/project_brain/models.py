@@ -19,6 +19,8 @@ from project_brain.secret_filter import filter_secrets
 Kind = Literal["progress", "decision"]
 Status = Literal["current", "replaced", "clash", "settled"]
 
+HEADLINES = ("goal", "plan")  # topics every agent sees in full
+
 ID_LETTERS = "0123456789abcdefghjkmnpqrstvwxyz"  # no i, l, o or u, which are easy to misread
 ID_LENGTH = 10
 PREFIX = {"progress": "p", "decision": "d"}
@@ -156,12 +158,23 @@ class Saved(Entry):
     new_decisions: list[Entry] = []  # by other sessions, since this one last looked
 
 
+class Pointer(BaseModel):
+    """A decision named without its text."""
+
+    topic: str
+    id: str
+
+
 class Context(BaseModel):
+    """What a fresh agent needs. Every list is newest first."""
+
     project_id: str
     project_name: str
-    decisions: list[Entry]  # newest first, without clashes
-    progress: list[Entry]  # newest first
-    clashes: list[Entry] = []  # newest first, until a new decision settles them
+    decisions: list[Entry]  # the goal, the plan and the newest others, without clashes
+    more_decisions: list[Pointer] = []  # older ones, up to a limit
+    decision_count: int | None = None  # all that are in effect; older servers don't say
+    progress: list[Entry]  # the latest of each recent session
+    clashes: list[Entry] = []  # until a new decision settles them
     total_entries: int
     redactions: int
     last_seq: int | None = None  # the newest entry this includes
