@@ -1,0 +1,35 @@
+{
+ "script": "saves",
+ "label": "v2",
+ "tested_commit": "a1aa9679055b6166317d7f95dc17981cf84f95b7",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T18:47:46+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "saves": 1200,
+  "failed": 0,
+  "longest_seconds": 0.73
+ },
+ "runs": [
+  {
+   "failed": 0,
+   "reasons": [],
+   "stored": 400,
+   "longest_seconds": 0.72
+  },
+  {
+   "failed": 0,
+   "reasons": [],
+   "stored": 400,
+   "longest_seconds": 0.72
+  },
+  {
+   "failed": 0,
+   "reasons": [],
+   "stored": 400,
+   "longest_seconds": 0.73
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "script": "load",
+ "label": "v2",
+ "tested_commit": "a1aa9679055b6166317d7f95dc17981cf84f95b7",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T18:49:57+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "most_agents_without_trouble": 4000,
+  "first_level_with_trouble": null
+ },
+ "runs": [
+  {
+   "agents": 10,
+   "requests_per_second": 2.0,
+   "median_seconds": 0.005,
+   "p95_seconds": 0.019,
+   "longest_seconds": 0.02,
+   "failed": 0,
+   "reasons": []
+  },
+  {
+   "agents": 100,
+   "requests_per_second": 23.9,
+   "median_seconds": 0.004,
+   "p95_seconds": 0.005,
+   "longest_seconds": 0.006,
+   "failed": 0,
+   "reasons": []
+  },
+  {
+   "agents": 1000,
+   "requests_per_second": 250.5,
+   "median_seconds": 0.002,
+   "p95_seconds": 0.003,
+   "longest_seconds": 0.011,
+   "failed": 0,
+   "reasons": []
+  },
+  {
+   "agents": 4000,
+   "requests_per_second": 1014.5,
+   "median_seconds": 0.001,
+   "p95_seconds": 0.002,
+   "longest_seconds": 0.023,
+   "failed": 0,
+   "reasons": []
+  }
+ ]
+}

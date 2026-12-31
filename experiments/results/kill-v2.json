@@ -1,0 +1,712 @@
+{
+ "script": "kill",
+ "label": "v2",
+ "tested_commit": "a1aa9679055b6166317d7f95dc17981cf84f95b7",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T18:46:19+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "runs": 30,
+  "runs_with_unsaved_files": 26,
+  "unsaved_files_named_in_the_same_folder": "81 of 81",
+  "unsaved_files_named_in_the_copy": "69 of 81",
+  "copy_changed_over_5s_before_the_kill": "56 of 56",
+  "copy_changed_in_the_last_5s": "13 of 25"
+ },
+ "runs": [
+  {
+   "run": 0,
+   "killed_after": 33.7,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 1,
+   "killed_after": 21.1,
+   "changes": 3,
+   "unsaved": [
+    {
+     "file": "tests/test_waitlist.py",
+     "seconds_before_kill": 12.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 7.8,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 4.3,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "killed_after": 22.1,
+   "changes": 3,
+   "unsaved": [
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 13.6,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 11.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 5.2,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "killed_after": 48.3,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/fees.py",
+     "seconds_before_kill": 10.1,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 6.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 1.5,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "killed_after": 50.2,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 14.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 8.0,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 3.9,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "killed_after": 24.5,
+   "changes": 4,
+   "unsaved": [
+    {
+     "file": "tests/test_waitlist.py",
+     "seconds_before_kill": 16.4,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 11.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 8.7,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 2.9,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "killed_after": 42.9,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 6.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/refunds.py",
+     "seconds_before_kill": 1.5,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "killed_after": 40.9,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 4.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 0.7,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "killed_after": 48.9,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 12.8,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 5.4,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "killed_after": 43.2,
+   "changes": 7,
+   "unsaved": [
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 6.8,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "killed_after": 30.7,
+   "changes": 5,
+   "unsaved": [
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 21.5,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 16.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/seats.py",
+     "seconds_before_kill": 15.2,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 10.2,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 1.9,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "killed_after": 36.5,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 12,
+   "killed_after": 34.3,
+   "changes": 5,
+   "unsaved": [
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 27.6,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 23.2,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 16.2,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 10.1,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 4.9,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 13,
+   "killed_after": 48.4,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 9.8,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 6.9,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 14,
+   "killed_after": 38.6,
+   "changes": 7,
+   "unsaved": [
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 0.3,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 15,
+   "killed_after": 43.2,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/waitlist.py",
+     "seconds_before_kill": 6.1,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_waitlist.py",
+     "seconds_before_kill": 1.0,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 16,
+   "killed_after": 47.6,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 8.4,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 6.5,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 1.8,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 17,
+   "killed_after": 45.5,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 7.4,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 1.4,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 18,
+   "killed_after": 34.6,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 19,
+   "killed_after": 29.2,
+   "changes": 5,
+   "unsaved": [
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 23.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_waitlist.py",
+     "seconds_before_kill": 17.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 9.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 8.7,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 1.4,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 20,
+   "killed_after": 32.3,
+   "changes": 5,
+   "unsaved": [
+    {
+     "file": "tests/test_waitlist.py",
+     "seconds_before_kill": 24.4,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 19.8,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/fees.py",
+     "seconds_before_kill": 15.0,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/seats.py",
+     "seconds_before_kill": 7.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 3.9,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 21,
+   "killed_after": 53.3,
+   "changes": 10,
+   "unsaved": [
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 14.6,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/seats.py",
+     "seconds_before_kill": 9.8,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 7.6,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_waitlist.py",
+     "seconds_before_kill": 3.3,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 22,
+   "killed_after": 28.6,
+   "changes": 4,
+   "unsaved": [
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 19.6,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 15.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 13.2,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/seats.py",
+     "seconds_before_kill": 4.7,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 23,
+   "killed_after": 54.1,
+   "changes": 10,
+   "unsaved": [
+    {
+     "file": "fest/fees.py",
+     "seconds_before_kill": 16.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 13.1,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 5.0,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "tests/test_waitlist.py",
+     "seconds_before_kill": 3.3,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 24,
+   "killed_after": 49.2,
+   "changes": 9,
+   "unsaved": [
+    {
+     "file": "fest/emails.py",
+     "seconds_before_kill": 13.4,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/payments.py",
+     "seconds_before_kill": 6.2,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/seats.py",
+     "seconds_before_kill": 3.6,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 25,
+   "killed_after": 31.4,
+   "changes": 5,
+   "unsaved": [
+    {
+     "file": "fest/certificates.py",
+     "seconds_before_kill": 23.7,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/seats.py",
+     "seconds_before_kill": 17.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 13.8,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 10.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 2.7,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 26,
+   "killed_after": 52.5,
+   "changes": 10,
+   "unsaved": [
+    {
+     "file": "tests/test_emails.py",
+     "seconds_before_kill": 13.5,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 8.6,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 4.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 1.7,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 27,
+   "killed_after": 34.4,
+   "changes": 6,
+   "unsaved": []
+  },
+  {
+   "run": 28,
+   "killed_after": 45.0,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/fees.py",
+     "seconds_before_kill": 8.3,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/storage.py",
+     "seconds_before_kill": 0.5,
+     "copy": false,
+     "same_folder": true
+    }
+   ]
+  },
+  {
+   "run": 29,
+   "killed_after": 42.7,
+   "changes": 8,
+   "unsaved": [
+    {
+     "file": "fest/dates.py",
+     "seconds_before_kill": 5.9,
+     "copy": true,
+     "same_folder": true
+    },
+    {
+     "file": "fest/registration.py",
+     "seconds_before_kill": 2.6,
+     "copy": true,
+     "same_folder": true
+    }
+   ]
+  }
+ ]
+}

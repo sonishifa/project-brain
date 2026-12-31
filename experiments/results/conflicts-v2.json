@@ -1,0 +1,1238 @@
+{
+ "script": "conflicts",
+ "label": "v2",
+ "tested_commit": "a1aa9679055b6166317d7f95dc17981cf84f95b7",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T18:47:48+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "2 people, changing a decision": {
+   "rounds_passed": "50 of 50",
+   "changes_accepted": 50,
+   "changes_that_should_be_accepted": 50,
+   "failed_requests": 0
+  },
+  "2 people, a new topic": {
+   "rounds_passed": "50 of 50",
+   "changes_accepted": 50,
+   "changes_that_should_be_accepted": 50,
+   "failed_requests": 0
+  },
+  "20 people, changing a decision": {
+   "rounds_passed": "50 of 50",
+   "changes_accepted": 50,
+   "changes_that_should_be_accepted": 50,
+   "failed_requests": 0
+  },
+  "20 people, a new topic": {
+   "rounds_passed": "50 of 50",
+   "changes_accepted": 50,
+   "changes_that_should_be_accepted": 50,
+   "failed_requests": 0
+  }
+ },
+ "runs": [
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, changing a decision",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "2 people, a new topic",
+   "accepted": 1,
+   "refused": 1,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, changing a decision",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  },
+  {
+   "case": "20 people, a new topic",
+   "accepted": 1,
+   "refused": 19,
+   "failed": 0
+  }
+ ]
+}

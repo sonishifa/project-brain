@@ -1,0 +1,87 @@
+# Results: version 1 and version 2
+
+Version 1 is the tag `v1.0.0`. Version 2 is commit `a1aa967`. Every number comes from a file in [results/](results), which also records the machine and the exact commit. All tests ran on one Mac with 10 cores, with the server on the same computer, so a hosted server will be slower.
+
+## 1. The memory outgrows the agent
+
+A project with 10, 1,000 and 10,000 notes, each read 100 times (`history.py`).
+
+| Notes | Characters, v1 | Characters, v2 | Median time, v1 | Median time, v2 |
+|---|---|---|---|---|
+| 10 | 1,837 | 1,195 | 0.002 s | 0.080 s |
+| 1,000 | 147,567 | 8,163 | 0.020 s | 0.083 s |
+| 10,000 | 1,500,577 | 8,955 | 0.221 s | 0.091 s |
+
+At 10,000 notes, version 1 sends about 375,000 tokens and version 2 about 2,200. The goal, the plan and the latest note are always whole.
+
+**What got worse**
+
+- Small projects take longer to read, because version 2 also asks Git which files have changed.
+- At 10,000 notes, the oldest decision is no longer in the text, not even by name. An agent has to search for it.
+
+## 2. Work is lost when an agent stops
+
+Each of 30 runs changes files at uneven times, then kills the helper without warning (`kill.py`). 26 runs had unsaved files, 81 in all. How many did the next agent hear about?
+
+| Next agent opens in | v1 | v2 |
+|---|---|---|
+| The same folder | 0 of 81 | 81 of 81 |
+| Another copy | 0 of 81 | 69 of 81 |
+| Another copy, files changed over 5 seconds before the kill | 0 of 56 | 56 of 56 |
+| Another copy, files changed in the last 5 seconds | 0 of 25 | 13 of 25 |
+
+Version 1 can't score here, because it never looks at files. This only shows that the fix works and where it stops working. What it means for real agents is in [live-kill.md](live-kill.md): with version 1, Codex wrote the same file again in one of two fresh copies, and in the other asked for details the file already had.
+
+Still not solved: the last few seconds when a whole laptop dies, the reasons behind unsaved work, and projects without Git.
+
+## 3. Decisions clash
+
+Several people change the same decision at the same moment, 50 times in each case (`conflicts.py`). A round passes if exactly one change is accepted and everyone else is told.
+
+| Case | v1 | v2 |
+|---|---|---|
+| 2 people, changing a decision | fail, 0 of 50 | pass, 50 of 50 |
+| 2 people, a new topic | fail, 0 of 50 | pass, 50 of 50 |
+| 20 people, changing a decision | fail, 0 of 50 | pass, 50 of 50 |
+| 20 people, a new topic | fail, 0 of 50 | pass, 50 of 50 |
+
+Still not solved: the same choice recorded under two different topic names, and code that goes against a decision.
+
+## Reliability
+
+**The server goes away** (`outage.py`). An agent saves 20 times, and the server is gone for 10 of them. Five runs each.
+
+| | v1 | v2 |
+|---|---|---|
+| Server stopped: saves stored | 100 of 100 | 100 of 100 |
+| Server frozen: saves stored | 100 of 100 | 100 of 100 |
+| Runs with every save stored once, in order | 10 of 10 | 10 of 10 |
+| Longest save | 3.11 s | 3.26 s |
+
+**Many saves at once on a slow disk** (`saves.py`). 20 people save at the same time and each save takes 30 ms to reach the disk. This was fixed before version 1, so "before" is commit `6f788dd`.
+
+| | Before | v2 |
+|---|---|---|
+| Failed saves | 49 of 1,200 | 0 of 1,200 |
+| Longest wait | 5.24 s | 0.73 s |
+
+**Many agents** (`load.py`). We expected the database to become a problem. It didn't. With 4,000 busy agents sending about 1,000 requests a second for 10 seconds, no request failed and 95% took 0.002 s or less. The test stopped there without finding the limit. It doesn't show how a small hosted server or a slow network would do.
+
+## Mistakes in our own tests
+
+The first version of `kill.py` made version 2 look perfect in another copy. There were three reasons:
+
+- files changed every 5 seconds, in step with version 2's checks;
+- the same few files changed again and again, so a file could count as noticed because of an earlier change;
+- an agent opened in the same folder first and told the server about the files.
+
+All three are fixed, and both versions were measured again. Version 1 scored 0 either way.
+
+## Run them again
+
+```bash
+uv sync
+uv run python experiments/kill.py --brain .venv/bin/brain --label mine
+```
+
+The other scripts work the same way. Run `history.py` and `load.py` alone, because they measure time.

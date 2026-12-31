@@ -1,0 +1,106 @@
+{
+ "script": "outage",
+ "label": "v1",
+ "tested_commit": "ef4a5d9e8add0a3730ec2a6bc5a94c80947595cd",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T18:46:00+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "stopped": {
+   "saves_stored": "100 of 100",
+   "runs_with_each_save_stored_once": "5 of 5",
+   "runs_in_the_right_order": "5 of 5",
+   "longest_save_seconds": 0.44
+  },
+  "frozen": {
+   "saves_stored": "100 of 100",
+   "runs_with_each_save_stored_once": "5 of 5",
+   "runs_in_the_right_order": "5 of 5",
+   "longest_save_seconds": 3.11
+  }
+ },
+ "runs": [
+  {
+   "server": "stopped",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 0.36,
+   "seconds_until_all_arrived": 10.5
+  },
+  {
+   "server": "frozen",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 3.11,
+   "seconds_until_all_arrived": 9.1
+  },
+  {
+   "server": "stopped",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 0.44,
+   "seconds_until_all_arrived": 9.4
+  },
+  {
+   "server": "frozen",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 3.1,
+   "seconds_until_all_arrived": 8.8
+  },
+  {
+   "server": "stopped",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 0.03,
+   "seconds_until_all_arrived": 14.9
+  },
+  {
+   "server": "frozen",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 3.03,
+   "seconds_until_all_arrived": 12.1
+  },
+  {
+   "server": "stopped",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 0.03,
+   "seconds_until_all_arrived": 14.2
+  },
+  {
+   "server": "frozen",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 3.03,
+   "seconds_until_all_arrived": 12.2
+  },
+  {
+   "server": "stopped",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 0.08,
+   "seconds_until_all_arrived": 15.2
+  },
+  {
+   "server": "frozen",
+   "stored": 20,
+   "stored_once": true,
+   "in_order": true,
+   "longest_save_seconds": 3.03,
+   "seconds_until_all_arrived": 11.8
+  }
+ ]
+}

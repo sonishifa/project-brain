@@ -1,0 +1,41 @@
+{
+ "script": "saves",
+ "label": "before",
+ "tested_commit": "6f788ddffe0a1e4eacc17eb2c887b2f2147cb30e",
+ "uncommitted_changes": false,
+ "date": "2026-12-31T18:47:03+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "saves": 1200,
+  "failed": 49,
+  "longest_seconds": 5.24
+ },
+ "runs": [
+  {
+   "failed": 17,
+   "reasons": [
+    "database is locked"
+   ],
+   "stored": 383,
+   "longest_seconds": 5.23
+  },
+  {
+   "failed": 16,
+   "reasons": [
+    "database is locked"
+   ],
+   "stored": 384,
+   "longest_seconds": 5.24
+  },
+  {
+   "failed": 16,
+   "reasons": [
+    "database is locked"
+   ],
+   "stored": 384,
+   "longest_seconds": 5.24
+  }
+ ]
+}

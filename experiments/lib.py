@@ -65,19 +65,26 @@ def server(brain: Path):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
-        process = subprocess.Popen(
-            [brain, "serve", "--port", str(port), "--db", folder / "server.db"]
-            + ["--rate-limit", "0"],
-            env=environment(folder / "server-home") | {"BRAIN_SETUP_KEY": SETUP_KEY},
-            stdout=subprocess.DEVNULL,
-        )
-        url = f"http://127.0.0.1:{port}"
+        process = start_server(brain, folder, port)
         try:
-            wait_for(url)
-            yield url, folder
+            yield f"http://127.0.0.1:{port}", folder
         finally:
             process.terminate()
             process.wait(timeout=20)
+
+
+def start_server(brain: Path, folder: Path, port: int) -> subprocess.Popen:
+    process = subprocess.Popen(
+        [brain, "serve", "--port", str(port), "--db", folder / "server.db", "--rate-limit", "0"],
+        env=environment(folder / "server-home") | {"BRAIN_SETUP_KEY": SETUP_KEY},
+        stdout=subprocess.DEVNULL,
+    )
+    try:
+        wait_for(f"http://127.0.0.1:{port}")
+    except RuntimeError:
+        process.kill()
+        raise
+    return process
 
 
 def wait_for(url: str) -> None:

@@ -3,6 +3,7 @@ Codex session is told only "Continue this project."
 
 The script stops Claude by itself, because Claude often saves within seconds of
 writing a file. It stops only programs that were opened in the run's own folder.
+The brain's helper is left alone, as when an agent crashes or its window closes.
 It needs macOS or Linux with the lsof command.
 
 It uses the brain installed on this computer and the server from `brain serve`.
@@ -14,6 +15,7 @@ How to mark a run is in live-kill.md.
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -25,6 +27,7 @@ import lib
 
 COPY_RUNS = (2, 3)  # Codex works in a fresh copy, as on a teammate's laptop
 UNFINISHED = "fest/fees.py"
+HELPER_NEEDS = 5  # seconds at most, to notice that its agent has gone
 SHELLS = {"zsh", "bash", "sh", "fish", "login"}
 
 FILES = {
@@ -97,6 +100,7 @@ def main() -> None:
     print(f"\a\n>>> Claude was stopped {took} seconds after it wrote {UNFINISHED}. <<<")
     print("You can close its terminal, which may look broken.", flush=True)
 
+    time.sleep(HELPER_NEEDS)
     before = digest(work / UNFINISHED)
     exported = base / "memory-before-codex.md"
     lib.run([brain, "export", exported], work, home)
@@ -125,7 +129,8 @@ def main() -> None:
         "unfinished_file_afterwards": (
             "missing" if after is None else "unchanged" if after == before else "changed"
         ),
-        "memory_codex_could_read": brief,
+        # The laptop's name often contains its owner's.
+        "memory_codex_could_read": re.sub(r", on [^,()]+, ", ", on (laptop name removed), ", brief),
     }
     summary = {k: v for k, v in result.items() if k != "memory_codex_could_read"}
     code = Path(__file__).resolve().parents[1]  # brain is installed from this folder
@@ -175,7 +180,7 @@ def stop_once_written(folder: Path) -> tuple[list[str], float]:
 
 
 def programs_in(folder: Path) -> dict[int, str]:
-    """Everything running in this folder, except the terminal's own shell."""
+    """What runs in this folder, except the terminal's own shell and the brain's helper."""
     listed = subprocess.run(["lsof", "-w", "-d", "cwd", "-Fpcn"], capture_output=True, text=True)
     found, pid, name = {}, 0, ""
     for line in listed.stdout.splitlines():
@@ -187,6 +192,14 @@ def programs_in(folder: Path) -> dict[int, str]:
         elif kind == "n" and Path(value) == folder.resolve():
             if name.lstrip("-") not in SHELLS and pid != os.getpid():
                 found[pid] = name
+    if not found:
+        return found
+    pids = ",".join(map(str, found))
+    listed = subprocess.run(["ps", "-o", "pid=,command=", "-p", pids], capture_output=True, text=True)
+    for line in listed.stdout.splitlines():
+        pid, command = line.split(maxsplit=1)
+        if command.endswith("brain mcp"):
+            del found[int(pid)]
     return found
 
 
