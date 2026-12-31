@@ -3,9 +3,9 @@
 import re
 import secrets
 from datetime import timezone
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypeVar
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, Field, model_validator
 
 from project_brain.secret_filter import filter_secrets
 
@@ -48,14 +48,12 @@ Name = Annotated[str, AfterValidator(clean_name)]
 
 
 class ProgressBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
     done: str
     next: str
     tried: str | None = None
 
 
 class DecisionBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
     choice: str
     why: str
     rejected: str | None = None
@@ -152,3 +150,16 @@ class Caller(BaseModel):
     name: str
     role: Literal["owner", "member"]
     device_id: str
+
+
+AnyEntry = TypeVar("AnyEntry", NewEntry, Entry)
+
+
+def without_secrets(entry: AnyEntry) -> tuple[AnyEntry, list[str]]:
+    """Returns the entry with secrets hidden, and the kinds that were found."""
+    text, found = {}, []
+    for name, value in entry.body:
+        if value is not None:
+            text[name], kinds = filter_secrets(value)
+            found += kinds
+    return entry.model_copy(update={"body": entry.body.model_copy(update=text)}), found

@@ -143,6 +143,22 @@ def test_impossible_times_fall_back_to_arrival(store, owner, progress, clock):
         assert store.add_entry(owner, entry).created_at == clock.now
 
 
+@pytest.mark.parametrize("wrong_by", [timedelta(0), timedelta(hours=-3), timedelta(hours=3)])
+def test_slow_delivery_does_not_change_the_order(store, owner, progress, clock, wrong_by):
+    """The first save takes 9 seconds to arrive, because the server was asleep."""
+    laptop = clock.now + wrong_by
+    first = progress(done="First", created_at=laptop, sent_at=laptop)
+    clock.forward(seconds=9)
+    store.add_entry(owner, first)
+
+    sent = laptop + timedelta(seconds=9)
+    created = laptop + timedelta(seconds=5)
+    store.add_entry(owner, progress(done="Second", created_at=created, sent_at=sent))
+
+    latest = store.context(owner.project_id).progress
+    assert [e.body.done for e in latest] == ["Second", "First"]
+
+
 def test_late_save_is_not_latest(store, owner, progress, clock):
     ten, eleven = clock.now - timedelta(hours=2), clock.now - timedelta(hours=1)
     clock.now = eleven

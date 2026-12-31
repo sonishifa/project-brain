@@ -13,7 +13,6 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import TypeVar
 
 from project_brain.models import (
     Caller,
@@ -24,11 +23,9 @@ from project_brain.models import (
     ProgressBody,
     clean_name,
     random_letters,
+    without_secrets,
 )
-from project_brain.secret_filter import filter_secrets
 from project_brain.server.db import connect, open_db
-
-AnyEntry = TypeVar("AnyEntry", NewEntry, Entry)
 
 INVITE_LIFETIME = timedelta(days=7)
 BLANK = {"progress": ProgressBody(done="", next=""), "decision": DecisionBody(choice="", why="")}
@@ -239,7 +236,7 @@ class Store:
 
     def add_entry(self, caller: Caller, entry: NewEntry) -> Entry:
         """Save an entry. Sending the same one again returns the stored copy."""
-        entry = without_secrets(entry)
+        entry, _ = without_secrets(entry)
         with self._write() as db:
             stored = self.entry(caller.project_id, entry.id)
             if stored is not None:
@@ -249,6 +246,15 @@ class Store:
                 raise IdInUse(entry.id)
 
             received_at = self._now()
+            created_at = to_text(corrected_time(entry, received_at))
+            # The correction includes the time a save spent travelling. Without
+            # this, a slow delivery could put it after the laptop's next save.
+            earlier = db.execute(
+                "SELECT max(created_at) FROM entries"
+                " WHERE project_id = ? AND device_id = ? AND laptop_created_at <= ?",
+                (caller.project_id, caller.device_id, to_text(entry.created_at)),
+            ).fetchone()[0]
+            created_at = max(created_at, earlier or "")
             row = db.execute(
                 "INSERT INTO entries (project_id, id, kind, topic, body, agent, session_id,"
                 " branch, commit_id, replaces, member_id, device_id, created_at,"
@@ -267,7 +273,7 @@ class Store:
                     entry.replaces,
                     caller.member_id,
                     caller.device_id,
-                    to_text(corrected_time(entry, received_at)),
+                    created_at,
                     to_text(entry.created_at),
                     to_text(received_at),
                 ),
@@ -347,17 +353,12 @@ class Store:
         return True
 
 
-def without_secrets(entry: AnyEntry) -> AnyEntry:
-    text = {name: filter_secrets(value)[0] for name, value in entry.body if value is not None}
-    return entry.model_copy(update={"body": entry.body.model_copy(update=text)})
-
-
 def is_same_save(stored: Entry, entry: NewEntry) -> bool:
     """Compare everything the laptop sent except sent_at, which changes on every retry.
 
     The stored text is filtered again, because the filter may have improved since.
     """
-    stored = without_secrets(stored)
+    stored, _ = without_secrets(stored)
     sent = entry.model_dump(exclude={"sent_at"})
     kept = stored.model_dump(include=set(sent)) | {"created_at": stored.laptop_created_at}
     return sent == kept
