@@ -98,7 +98,8 @@ Just work with your agent. The setup files tell it to read the memory first and 
 ## Good to know
 
 - **Agents may save to the shared server without asking you each time.** The tools are marked as only adding notes, so agents may not stop to ask. Everyone in the project can read those notes.
-- **What is stored:** the notes, and for each one the person, laptop name, agent, time, Git branch and commit. Your code isn't sent, but agents may describe it in their notes.
+- **What is stored:** the notes, and for each one the person, laptop name, agent, time, Git branch and commit. It also stores the names of files you've changed but not committed, each with a short hash. File contents are never sent, but agents may describe your code in their notes.
+- **Unsaved work is noticed.** If an agent stops without saving, the next one is told which files have no note, both in the same folder and on other laptops. This needs Git. Files are checked every 5 seconds and once more when the agent closes, so if a laptop dies suddenly, others can miss the last few seconds. The reasons behind unsaved work can't be recovered. Likely secret files such as `.env`, and files over 5 MB, are listed as "not checked".
 - **Secrets:** common kinds of passwords and keys are hidden before saving, but no filter catches everything. If one gets through, run `brain redact` and change the key.
 - **Notes are advice, not orders.** Agents are told to trust you and the code over a note. Even so, only invite people you trust.
 - **Two people can't change the same decision without knowing.** Only a change based on the current decision is accepted. Otherwise the agent is shown the current one and nothing is saved. A clash made while offline is shown to everyone until someone settles it. This works per topic: it can't stop code that goes against a decision.

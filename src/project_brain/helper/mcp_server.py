@@ -3,7 +3,9 @@
 Stdout carries MCP messages, so nothing here may print to it.
 """
 
+import os
 import secrets
+import signal
 import threading
 import time
 from datetime import datetime, timezone
@@ -19,6 +21,8 @@ from project_brain.helper.brief import render_brief, render_entry
 from project_brain.helper.client import BrainClient, Refused, SaveResult
 from project_brain.helper.config import ConfigError, find_project
 from project_brain.helper.git import git_position
+from project_brain.helper.warnings import local_view
+from project_brain.helper.watch import Watcher
 from project_brain.models import (
     CHOICE_LIMIT,
     PLAN_LIMIT,
@@ -64,9 +68,10 @@ class Session:
         self.id = f"s_{secrets.token_hex(8)}"
         self.seen: int | None = None  # the newest entry this agent has been shown
         self._client: BrainClient | None = None
+        self._watcher: Watcher | None = None
         self._lock = threading.Lock()
 
-    def project(self) -> tuple[Path, BrainClient]:
+    def project(self) -> tuple[Path, BrainClient, Watcher]:
         """Looked up on every call, so joining a project needs no restart."""
         try:
             found = find_project(self.start)
@@ -78,15 +83,24 @@ class Session:
         with self._lock:
             if self._client is None or self._client.config != config:
                 if self._client:
+                    self._watcher.close()
                     self._client.close()
                 self._client = BrainClient(config)
                 self._client.wake()
-            return root, self._client
+                self._watcher = Watcher(root, self.id, self._client.report)
+                self._watcher.start()
+            return root, self._client, self._watcher
+
+    def close(self) -> None:
+        """The agent has gone, so say what it left behind."""
+        if self._watcher:
+            self._watcher.close()
 
     def save(self, ctx: Context, kind: Kind, body: dict[str, Any], **fields: Any) -> SaveResult:
         started = time.monotonic()
-        root, client = self.project()
-        branch, commit = git_position(root)
+        root, client, watcher = self.project()
+        look = watcher.used(agent_name(ctx))
+        branch, commit = (look.git.branch, look.git.commit) if look else git_position(root)
         now = datetime.now(timezone.utc)
         try:
             entry = NewEntry(
@@ -104,6 +118,8 @@ class Session:
         except ValidationError as e:
             raise ToolError(explain(e)) from None
         result = client.save(entry, started, self.seen)
+        if kind == "progress" and result.status != "refused":
+            watcher.saved(look, result.entry.id if result.entry else entry.id)
         if self.seen is not None and result.entry:
             newest = [d.seq for d in result.entry.new_decisions]
             self.seen = max(self.seen, result.entry.seq, *newest)
@@ -170,17 +186,18 @@ def build_server(session: Session) -> MCPServer:
     tool = server.tool
 
     @tool(annotations=READ_ONLY, structured_output=False)
-    def get_context() -> str:
+    def get_context(ctx: Context) -> str:
         """Read the project's memory: the goal, the plan, the latest progress and next step, and
         the decisions to follow. Call this first, before any other work."""
-        _, client = session.project()
+        _, client, watcher = session.project()
+        look = watcher.used(agent_name(ctx))
         try:
             result = client.context()
         except Refused as e:
             raise ToolError(e.message) from None
         if result.context and not result.cached_at:
             session.seen = result.context.last_seq
-        return render_brief(result)
+        return render_brief(result, local_view(look, result.context, result.cached_at))
 
     @tool(annotations=ADDS_ONLY, structured_output=False)
     def save_progress(
@@ -235,6 +252,7 @@ def build_server(session: Session) -> MCPServer:
 
     @tool(annotations=READ_ONLY, structured_output=False)
     def search(
+        ctx: Context,
         query: Annotated[str | None, Field(description="Words to look for.")] = None,
         id: Annotated[
             str | None, Field(description="Or the ID of one entry, such as d_k3x9q2mf7a.")
@@ -242,7 +260,8 @@ def build_server(session: Session) -> MCPServer:
     ) -> str:
         """Search all saved progress and decisions. Use it before retrying something or reopening
         a choice."""
-        _, client = session.project()
+        _, client, watcher = session.project()
+        watcher.used(agent_name(ctx))
         try:
             if id:
                 entry = client.entry(id)
@@ -268,4 +287,17 @@ def run_mcp(start: Path) -> None:
         session.project()  # wakes a sleeping server and sends waiting saves
     except ToolError:
         pass  # each tool explains the problem when it is called
-    build_server(session).run("stdio")
+    for name in ("SIGTERM", "SIGHUP"):  # a closed terminal; Windows has no SIGHUP
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), lambda *_: leave(session))
+    try:
+        build_server(session).run("stdio")
+    finally:
+        session.close()
+
+
+def leave(session: Session) -> None:
+    try:
+        session.close()
+    finally:
+        os._exit(0)

@@ -2,6 +2,8 @@
 
 import re
 
+from project_brain.models import Report
+
 
 def test_only_current_decisions_are_sent(store, owner, decision):
     first = store.add_entry(owner, decision())
@@ -67,3 +69,38 @@ def test_reading_never_scans_whole_entries(store, owner, monkeypatch):
     for query in queries:
         for step in store._db.execute(f"EXPLAIN QUERY PLAN {query}").fetchall():
             assert not re.match(r"SCAN (e|entries|later)\b", step["detail"]), step["detail"]
+
+
+def report(**fields):
+    return Report(**{"session_id": "s1", "agent": "claude-code", "idle_seconds": 0} | fields)
+
+
+def test_a_copy_shows_only_its_latest_state(store, owner, clock):
+    store.report(owner, "a" * 16, report(files={"old.py": "1"}))
+    store.report(owner, "a" * 16, report(files={"new.py": "2"}, idle_seconds=30))
+    clock.forward(seconds=60)
+    [copy] = store.context(owner.project_id).checkouts
+    assert (copy.files, copy.author, copy.device) == ({"new.py": "2"}, "Asha", "laptop")
+    assert copy.idle_seconds == 90
+
+
+def test_old_copies_are_ignored(store, owner, clock):
+    store.report(owner, "a" * 16, report())
+    clock.forward(days=8)
+    assert store.context(owner.project_id).checkouts == []
+
+
+def test_one_laptop_cannot_replace_anothers_report(store, owner):
+    ravi = store.caller(
+        store.redeem_invite(owner.project_id, store.create_invite(owner, "Ravi"), "pc")
+    )
+    store.report(owner, "a" * 16, report(files={"asha.py": "1"}))
+    store.report(ravi, "a" * 16, report(files={"ravi.py": "1"}))
+    found = store.context(owner.project_id).checkouts
+    assert {(c.author, *c.files) for c in found} == {("Asha", "asha.py"), ("Ravi", "ravi.py")}
+
+
+def test_other_projects_never_see_reports(store, owner):
+    other_id, token = store.create_project("other", owner="Ravi", device="laptop")
+    store.report(store.caller(token), "a" * 16, report())
+    assert store.context(owner.project_id).checkouts == []

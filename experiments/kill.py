@@ -1,8 +1,9 @@
 """What does the next agent learn when an agent is stopped before it saves?
 
-Each run changes a file every 5 seconds and saves after every sixth change.
-Its helper is then killed at a random moment. A new agent reads the memory in
-the same folder, and another in a separate copy that has none of the changes.
+Each run changes a file about every 5 seconds, at uneven times, and saves after
+every sixth change. Its helper is then killed at a random moment. A new agent
+reads the memory in a separate copy that has none of the changes, and another
+in the same folder.
 
 The saved notes don't name any files. So if a file is named afterwards, the
 brain noticed the change by itself.
@@ -16,13 +17,17 @@ from pathlib import Path
 import lib
 
 RUNS = 30
-EVERY = 5  # seconds between changes
-SAVE_AFTER = 6  # changes, so some unsaved ones get older than 15 seconds
+EVERY = 5  # seconds between changes, on average
+UNEVEN = 4.5  # seconds: otherwise changes could keep step with a version's checks
+SAVE_AFTER = 6  # changes, so some stay unsaved for a while
 KILL_BETWEEN = (20, 55)
-OLD = 15  # seconds: a version may check files this often
+OLD = 5  # seconds: version 2 checks files this often
 
-EXISTING = ["fest/registration.py", "fest/payments.py", "fest/storage.py", "tests/test_fees.py"]
-NEW = ["fest/waitlist.py", "fest/certificates.py"]
+# One for each change. If a file changed twice, a version that noticed only the
+# first change would look as if it had noticed both.
+EXISTING = [f"fest/{name}.py" for name in ("registration", "payments", "storage", "fees", "dates")]
+NEW = [f"fest/{name}.py" for name in ("waitlist", "certificates", "emails", "refunds", "seats")]
+NEW += ["tests/test_waitlist.py", "tests/test_emails.py"]
 
 
 def one_run(brain: Path, url: str, base: Path, number: int) -> dict:
@@ -35,15 +40,17 @@ def one_run(brain: Path, url: str, base: Path, number: int) -> dict:
     agent = lib.Agent(brain, folder, home)
     agent.call("record_decision", topic="goal", choice="Register students for the fest.", why="Ask")
     started = time.monotonic()
-    unsaved: dict[str, float] = {}  # file -> when it first changed after the last save
+    unsaved: dict[str, float] = {}  # file -> when it changed, since the last save
+    names = chance.sample(EXISTING + NEW, len(EXISTING + NEW))
     change = 0
-    while (change + 1) * EVERY < kill_after:
+    while (moment := (change + 1) * EVERY + chance.uniform(0, UNEVEN)) < kill_after:
         change += 1
-        wait_until(started + change * EVERY)
-        name = chance.choice(EXISTING + NEW)
+        wait_until(started + moment)
+        name = names[change - 1]
+        (folder / name).parent.mkdir(exist_ok=True)
         with (folder / name).open("a", encoding="utf-8") as f:
             f.write(f"# change {change}\n")
-        unsaved.setdefault(name, time.monotonic())
+        unsaved[name] = time.monotonic()
         if change % SAVE_AFTER == 0:
             agent.call("save_progress", done=f"Finished part {change}.", next="Do the next part.")
             unsaved.clear()
@@ -52,7 +59,8 @@ def one_run(brain: Path, url: str, base: Path, number: int) -> dict:
     killed = time.monotonic()
 
     briefs = {}
-    for place, where, whose in (("same_folder", folder, home), ("copy", copy, other_home)):
+    # The copy goes first: an agent opened in the same folder would report the files.
+    for place, where, whose in (("copy", copy, other_home), ("same_folder", folder, home)):
         reader = lib.Agent(brain, where, whose)
         briefs[place] = reader.call("get_context")
         reader.close()
@@ -111,8 +119,8 @@ def main() -> None:
         "runs_with_unsaved_files": sum(bool(r["unsaved"]) for r in runs),
         "unsaved_files_named_in_the_same_folder": count(runs, "same_folder"),
         "unsaved_files_named_in_the_copy": count(runs, "copy"),
-        "copy_changed_over_15s_before_the_kill": count(runs, "copy", oldest=True),
-        "copy_changed_in_the_last_15s": count(runs, "copy", oldest=False),
+        "copy_changed_over_5s_before_the_kill": count(runs, "copy", oldest=True),
+        "copy_changed_in_the_last_5s": count(runs, "copy", oldest=False),
     }
     lib.write_results("kill", args, summary, runs)
 

@@ -24,6 +24,7 @@ from project_brain.models import (
     Entry,
     Kind,
     NewEntry,
+    Report,
     Saved,
     new_id,
     without_secrets,
@@ -85,6 +86,7 @@ class BrainClient:
         self._asleep_after = asleep_after
         self._last_try: float | None = None  # when the last request finished
         self._offline = False
+        self._no_reports = False
         self._sending = threading.Lock()
         self._closed = threading.Event()
         # A proxy must not be asked to reach this computer.
@@ -135,6 +137,19 @@ class BrainClient:
 
     def search(self, query: str) -> list[Entry]:
         return self._request("GET", "/v1/search", list[Entry], params={"q": query})
+
+    def report(self, checkout_id: str, report: Report) -> bool:
+        """Tell the server which files have changed here. Returns False if it wasn't told."""
+        if self._no_reports:
+            return True
+        try:
+            content = report.model_dump_json()
+            self._request("PUT", f"/v1/checkouts/{checkout_id}", dict, content=content)
+        except Refused as e:
+            # An older server doesn't have this address.
+            self._no_reports = e.status in (404, 405)
+            return self._no_reports
+        return True
 
     def entry(self, entry_id: str) -> Entry | None:
         if not re.fullmatch(f"[pd]_[{ID_LETTERS}]+", entry_id):

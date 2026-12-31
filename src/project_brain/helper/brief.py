@@ -1,6 +1,7 @@
 """Turns what the brain remembers into text for an agent to read."""
 
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from project_brain.helper.client import ContextResult
@@ -10,10 +11,11 @@ AGENTS = {"claude-code": "Claude Code", "codex-mcp-client": "Codex"}
 
 LIMIT = 10_000  # characters, about 2,500 tokens, however long the history is
 # The most each part may use. Decisions get whatever the other parts leave.
-CLASHES = 1000
+WARNINGS = 1000
+CLASHES = 700
 GOAL_AND_PLAN = 2100  # enough for both at their longest
-LATEST = 3300  # enough for the longest note
-OTHERS = 700
+LATEST = 3400  # enough for the longest note
+OTHERS = 850
 NAMES = 700  # topics of decisions that don't fit
 FOOTER = 250
 PROBLEM = 300
@@ -22,11 +24,31 @@ OTHER_SESSIONS = 2
 LABEL = 60  # branch names can be very long
 
 
-def render_brief(result: ContextResult) -> str:
+@dataclass
+class Session:
+    """An agent that may still be working in another copy of the project."""
+
+    session_id: str
+    who: str
+    state: str
+
+
+@dataclass
+class LocalView:
+    """What this copy of the project adds to the shared notes."""
+
+    warnings: list[str] = field(default_factory=list)  # the most important first
+    live: list[Session] = field(default_factory=list)
+    latest_id: str | None = None  # the best note to go on from
+    latest_age: str = ""  # in commits
+    no_record: bool = False  # nothing says whether files were left unfinished
+
+
+def render_brief(result: ContextResult, local: LocalView | None = None) -> str:
     """What a fresh agent reads first. A note is shown whole or named, never cut
     partway, because the missing part could be the exception to a rule."""
-    context = result.context
-    head = [render_header(result)]
+    context, local = result.context, local or LocalView()
+    head = [render_header(result), render_warnings(local.warnings)]
 
     waiting = result.queued[::-1]  # newest first
     own = next((e for e in waiting if e.kind == "progress"), None)
@@ -36,7 +58,9 @@ def render_brief(result: ContextResult) -> str:
         # Work from this laptop is the best place to go on from.
         latest = render_latest(own, "LAST PROGRESS, only on this laptop, not shared yet")
     elif sessions:
-        latest = render_latest(sessions.pop(0), "LAST PROGRESS")
+        chosen = next((e for e in sessions if e.id == local.latest_id), sessions[0])
+        sessions.remove(chosen)
+        latest = render_latest(chosen, "LAST PROGRESS", local)
     else:
         latest = ""
 
@@ -46,7 +70,7 @@ def render_brief(result: ContextResult) -> str:
 
     decisions = in_effect(context.decisions)
     clashes = render_clashes(context, decisions)
-    if not (decisions or context.progress or context.clashes or result.queued):
+    if not (decisions or context.progress or context.clashes or result.queued or local.live):
         return join(
             [
                 *head,
@@ -55,7 +79,7 @@ def render_brief(result: ContextResult) -> str:
             ]
         )
     headlines = render_headlines(decisions)
-    others = render_others(sessions[:OTHER_SESSIONS])
+    others = render_others(sessions, local.live)
 
     room = LIMIT - length([*head, clashes, headlines, latest, others]) - FOOTER
     on_this_laptop = render_waiting(waiting, room - NAMES - 200)
@@ -95,8 +119,26 @@ def render_header(result: ContextResult) -> str:
     return header
 
 
-def render_latest(entry: Entry | NewEntry, title: str) -> str:
-    return first_that_fits(LATEST, *(f"{title} {render_progress(entry, flat)}" for flat in (0, 1)))
+def render_warnings(warnings: list[str]) -> str:
+    """Whole warnings while they fit, then how many are left out."""
+    for shown in range(len(warnings), -1, -1):
+        lines = warnings[:shown]
+        if left_out := len(warnings) - shown:
+            lines.append(f"{left_out} more {'warnings' if left_out > 1 else 'warning'} left out.")
+        text = "\n".join(lines)
+        if len(text) <= WARNINGS:
+            break
+    return text
+
+
+def render_latest(entry: Entry | NewEntry, title: str, local: LocalView | None = None) -> str:
+    more = ""
+    if local and local.latest_age:
+        more += f"\n  Code: {local.latest_age}"
+    if local and local.no_record:
+        more += "\n  No file record came with this note, so unfinished files may not be known."
+    texts = [f"{title} {render_progress(entry, flat)}{more}" for flat in (False, True)]
+    return first_that_fits(LATEST, *texts)
 
 
 def render_headlines(decisions: list[Entry]) -> str:
@@ -114,23 +156,32 @@ def render_headlines(decisions: list[Entry]) -> str:
     return grow(render, len(HEADLINES), 2, GOAL_AND_PLAN)
 
 
-def render_others(sessions: list[Entry]) -> str:
-    """Who else worked on this. Their next step, then the rest, are added if they fit whole."""
-    if not sessions:
+def render_others(sessions: list[Entry], live: list[Session]) -> str:
+    """Who else worked on this, those still at work first. Their next step, then
+    the rest of their note, are added if they fit whole."""
+    active = {s.session_id: s for s in live}
+    notes = {e.session_id: e for e in sessions}
+    shown = list(dict.fromkeys([*active, *notes]))[:OTHER_SESSIONS]
+    if not shown:
         return ""
 
     def render(levels: list[int]) -> str:
-        lines = ["OTHER SESSIONS, the latest note of each"]
-        for entry, level in zip(sessions, levels, strict=True):
-            if level == 2:
+        lines = ["OTHER SESSIONS"]
+        for session_id, level in zip(shown, levels, strict=True):
+            entry, state = notes.get(session_id), active.get(session_id)
+            if entry and level == 2:
                 lines.append(render_entry(entry))
-                continue
-            lines.append(f"- {source(entry)}")
-            if level and not entry.redacted:
-                lines.append(f"  Next: {indent(entry.body.next)}")
+            else:
+                lines.append(f"- {source(entry)}" if entry else f"- ({state.who}) no notes yet")
+                if entry and level and not entry.redacted:
+                    lines.append(f"  Next: {indent(entry.body.next)}")
+            if state:
+                lines.append(f"  {state.state}")
+        if any(s in active for s in shown):
+            lines.append("If one of them has stopped, tell the user before you redo its work.")
         return "\n".join(lines)
 
-    return grow(render, len(sessions), 2, OTHERS)
+    return grow(render, len(shown), 2, OTHERS)
 
 
 def render_decisions(rest: list[Entry], names: list[Pointer], unnamed: int, room: int) -> str:

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from project_brain.models import (
     Caller,
+    Checkout,
     Context,
     DecisionBody,
     Entry,
@@ -23,6 +24,7 @@ from project_brain.models import (
     NewEntry,
     Pointer,
     ProgressBody,
+    Report,
     clean_name,
     random_letters,
     without_secrets,
@@ -35,6 +37,8 @@ INVITE_LIFETIME = timedelta(days=7)
 WHOLE_DECISIONS = 50  # besides the goal and the plan
 NAMED_DECISIONS = 100
 RECENT_SESSIONS = 10
+RECENT_CHECKOUTS = 20
+CHECKOUT_LIFETIME = timedelta(days=7)
 
 BLANK = {"progress": ProgressBody(done="", next=""), "decision": DecisionBody(choice="", why="")}
 
@@ -415,6 +419,7 @@ class Store:
                 decision_count=len(current),
                 progress=self._entries(db, latest),
                 clashes=[e for e in self._entries(db, clashes) if e.status == "clash"],
+                checkouts=self._checkouts(db, project_id),
                 total_entries=total,
                 redactions=self.redactions(project_id),
                 last_seq=last_seq or 0,
@@ -428,6 +433,43 @@ class Store:
             db.execute(f"{ENTRY_COLUMNS} WHERE e.seq = ?", (row["seq"],)).fetchone() for row in rows
         ]
         return sorted(map(to_entry, found), key=lambda e: (e.created_at, e.seq), reverse=True)
+
+    def _checkouts(self, db: sqlite3.Connection, project_id: str) -> list[Checkout]:
+        now = self._now()
+        rows = db.execute(
+            "SELECT c.*, m.name AS author, d.label AS device FROM checkouts c"
+            " JOIN devices d ON d.id = c.device_id JOIN members m ON m.id = d.member_id"
+            " WHERE c.project_id = ? AND c.last_active > ? ORDER BY c.last_active DESC LIMIT ?",
+            (project_id, to_text(now - CHECKOUT_LIFETIME), RECENT_CHECKOUTS),
+        )
+        return [
+            Checkout(
+                **json.loads(row["report"])
+                | {"idle_seconds": idle_for(row["last_active"], now)}
+                | {name: row[name] for name in ("checkout_id", "author", "device")}
+            )
+            for row in rows
+        ]
+
+    def report(self, caller: Caller, checkout_id: str, report: Report) -> None:
+        """Replace what is known about one of this device's copies."""
+        now = self._now()
+        idle = min(timedelta(seconds=report.idle_seconds), CHECKOUT_LIFETIME)
+        with self._write() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO checkouts VALUES (?, ?, ?, ?, ?)",
+                (
+                    caller.project_id,
+                    caller.device_id,
+                    checkout_id,
+                    report.model_dump_json(),
+                    to_text(now - idle),
+                ),
+            )
+            db.execute(
+                "DELETE FROM checkouts WHERE project_id = ? AND last_active < ?",
+                (caller.project_id, to_text(now - CHECKOUT_LIFETIME)),
+            )
 
     def redactions(self, project_id: str) -> int:
         return self._db.execute(
@@ -468,6 +510,11 @@ class Store:
             db.execute("INSERT INTO entries_search (entries_search) VALUES ('optimize')")
         self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
         return True
+
+
+def idle_for(last_active: str, now: datetime) -> float:
+    """In seconds, so a laptop with a wrong clock still knows who is active."""
+    return max((now - datetime.fromisoformat(last_active)).total_seconds(), 0)
 
 
 def are_similar(topic: str, other: str) -> bool:

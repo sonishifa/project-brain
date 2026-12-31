@@ -30,6 +30,11 @@ CHOICE_LIMIT = 500
 PLAN_LIMIT = 1500
 TOPIC_LIMIT = 60
 NAME_LIMIT = 40
+FILE_NAME_LIMIT = 300
+FILES_SENT = 50  # names per copy of the project
+
+DELETED = "deleted"
+NOT_CHECKED = "not checked"
 
 UtcTime = Annotated[AwareDatetime, AfterValidator(lambda t: t.astimezone(timezone.utc))]
 
@@ -158,6 +163,32 @@ class Saved(Entry):
     new_decisions: list[Entry] = []  # by other sessions, since this one last looked
 
 
+FileName = Annotated[str, Field(min_length=1, max_length=FILE_NAME_LIMIT)]
+
+
+class Report(BaseModel):
+    """What a laptop says about its copy of the project. File contents are never sent."""
+
+    session_id: str = Field(min_length=1, max_length=100)
+    agent: str = Field(min_length=1, max_length=100)
+    branch: str | None = Field(None, max_length=300)
+    commit: str | None = Field(None, max_length=64)
+    # Uncommitted files: the start of a Git hash, "deleted" or "not checked".
+    files: dict[FileName, Annotated[str, Field(max_length=16)]] = Field({}, max_length=FILES_SENT)
+    more_files: int = Field(0, ge=0)
+    unexplained: list[FileName] = Field([], max_length=FILES_SENT)  # changed since the last note
+    idle_seconds: float = Field(ge=0, le=10**9)  # since the last tool call or file change
+    ended: bool = False
+
+
+class Checkout(Report):
+    """One copy of the project, as the brain last heard about it."""
+
+    checkout_id: str
+    author: str
+    device: str
+
+
 class Pointer(BaseModel):
     """A decision named without its text."""
 
@@ -175,6 +206,7 @@ class Context(BaseModel):
     decision_count: int | None = None  # all that are in effect; older servers don't say
     progress: list[Entry]  # the latest of each recent session
     clashes: list[Entry] = []  # until a new decision settles them
+    checkouts: list[Checkout] = []  # copies that were active in the last week
     total_entries: int
     redactions: int
     last_seq: int | None = None  # the newest entry this includes

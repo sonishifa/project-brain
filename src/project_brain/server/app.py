@@ -16,13 +16,14 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Query, Request, Response
+from fastapi import Path as InAddress
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, model_validator
 from starlette.exceptions import HTTPException
 
-from project_brain.models import Caller, Context, Entry, Name, NewEntry, Saved
+from project_brain.models import Caller, Context, Entry, Name, NewEntry, Report, Saved
 from project_brain.server.store import Conflict, IdInUse, LastOwnerDevice, NameTaken, Store
 
 MAX_BODY = 64 * 1024
@@ -292,6 +293,13 @@ def create_app(db_path: Path, setup_key: str, rate_limit: int = 120) -> FastAPI:
     @app.get("/v1/context")
     def context(caller: Member) -> Context:
         return store.context(caller.project_id)
+
+    @app.put("/v1/checkouts/{checkout_id}")
+    def report(
+        checkout_id: Annotated[str, InAddress(pattern="^[0-9a-f]{16}$")], body: Report, caller: Member
+    ) -> dict:
+        store.report(caller, checkout_id, body)
+        return {"ok": True}
 
     @app.post("/v1/entries", status_code=201)
     def save(

@@ -1,5 +1,7 @@
 """The four tools, used the way an agent uses them: through a real helper."""
 
+import json
+import os
 import re
 import subprocess
 import sys
@@ -430,3 +432,60 @@ def test_own_decision_is_known_offline_without_reading_again(asha, brain, db):
     asha.run(READ)
     context = db.context(asha.project_id)
     assert context.clashes == [] and context.decisions[0].body.choice == "C"
+
+
+# --- Work that was never saved --------------------------------------------
+
+
+@pytest.fixture
+def repos(team):
+    """Asha's project, and Ravi's copy of it."""
+    asha, ravi = team
+    for laptop in team:
+        laptop.git("init", "-q", "-b", "main")
+    (asha.folder / "app.py").write_text("1\n", encoding="utf-8")
+    asha.git("add", "app.py")
+    asha.git("commit", "-q", "-m", "x")
+    ravi.git("pull", "-q", str(asha.folder), "main")
+    return asha, ravi
+
+
+def test_unsaved_work_is_seen_here_and_elsewhere(repos):
+    asha, ravi = repos
+
+    def edit():
+        (asha.folder / "fees.py").write_text("zebra\n", encoding="utf-8")
+
+    # The agent stops without saving progress. A decision doesn't explain the file.
+    asha.run(save(), edit, decide())
+    [here] = asha.run(READ, agent="codex-mcp-client")
+    assert "UNSAVED WORK" in here and "fees.py" in here
+    [there] = ravi.run(READ, agent="codex-mcp-client")
+    assert "UNFINISHED WORK" in there and "fees.py" in there and "Asha" in there
+    assert "zebra" not in here + there
+
+
+def test_a_closed_terminal_still_reports(repos):
+    asha, ravi = repos
+    helper = subprocess.Popen(
+        [sys.executable, "-c", "from project_brain.cli import main; main()", "mcp"],
+        cwd=asha.folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        env={**os.environ, "BRAIN_HOME": str(asha.home)}, text=True,
+    )  # fmt: skip
+
+    def ask(message):
+        helper.stdin.write(json.dumps({"jsonrpc": "2.0"} | message) + "\n")
+        helper.stdin.flush()
+        return helper.stdout.readline() if "id" in message else None
+
+    info = {"name": "claude-code", "version": "1"}
+    first = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": info}
+    ask({"id": 1, "method": "initialize", "params": first})
+    ask({"method": "notifications/initialized"})
+    ask({"id": 2, "method": "tools/call", "params": {"name": "get_context", "arguments": {}}})
+    (asha.folder / "fees.py").write_text("1\n", encoding="utf-8")
+    helper.terminate()
+    assert helper.wait(10) is not None
+    if sys.platform != "win32":  # there, a stopped program can't do anything more
+        [there] = ravi.run(READ)
+        assert "UNFINISHED WORK" in there and "fees.py" in there
