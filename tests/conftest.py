@@ -25,7 +25,9 @@ class BrainServer:
 
     def start(self):
         app = create_app(self.db_path, self.setup_key, rate_limit=0)
-        config = uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="error")
+        config = uvicorn.Config(
+            app, host="127.0.0.1", port=self.port, log_level="error", timeout_graceful_shutdown=1
+        )
         self._server = uvicorn.Server(config)
         self._thread = threading.Thread(target=self._server.run)
         self._thread.start()
@@ -35,7 +37,6 @@ class BrainServer:
     def stop(self):
         if self._server:
             self._server.should_exit = True
-            self._server.force_exit = True
             self._thread.join()
             self._server = None
 

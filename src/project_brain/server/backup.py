@@ -56,17 +56,31 @@ def restore(source: Path, db: Path) -> Path | None:
         try:
             backup(source, ready)  # also checks that it is complete and ours
             kept = None
+            moves = []
             if db.exists():
                 kept = db.with_name(f"{db.name}.replaced-{datetime.now():%Y%m%d-%H%M%S-%f}")
                 # The newest saves may be in the -wal file, so keep it with its database.
-                for ending in ("-wal", "-shm", ""):
-                    part = Path(f"{db}{ending}")
-                    if part.exists():
-                        os.replace(part, f"{kept}{ending}")
-            os.replace(ready, db)
+                parts = [(f"{db}{ending}", f"{kept}{ending}") for ending in ("-wal", "-shm", "")]
+                moves = [(old, new) for old, new in parts if os.path.exists(old)]
+            move_all([*moves, (str(ready), str(db))])
         finally:
             ready.unlink(missing_ok=True)
     return kept
+
+
+def move_all(moves: list[tuple[str, str]]) -> None:
+    """Move every file, or put back those already moved."""
+    done = []
+    try:
+        for old, new in moves:
+            os.replace(old, new)
+            done.append((old, new))
+    except PermissionError as e:
+        for old, new in reversed(done):
+            os.replace(new, old)
+        raise BackupError(
+            f"Nothing was changed, because another program is using the database: {e}."
+        ) from None
 
 
 @contextmanager

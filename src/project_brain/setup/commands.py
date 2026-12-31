@@ -143,10 +143,14 @@ def local_key(server: str) -> str | None:
 
 def ask_setup_key() -> str:
     where = "It is in the file ending in .setup-key, beside the server's database."
+    missing = CommandError(f"Give the server's setup key with --setup-key. {where}")
     if not sys.stdin.isatty():
-        raise CommandError(f"Give the server's setup key with --setup-key. {where}")
+        raise missing
     print(where)
-    return getpass.getpass("Setup key (hidden while you type): ").strip()
+    try:
+        return getpass.getpass("Setup key (hidden while you type): ").strip()
+    except EOFError:  # on Windows an empty input can look like a keyboard
+        raise missing from None
 
 
 def this_device() -> str:

@@ -146,6 +146,14 @@ def test_missing_setup_key_says_where_to_find_it(person, brain):
     assert "setup-key" in person("Asha").brain("init", "--server", brain.url, fails=True)
 
 
+def test_nobody_there_to_type_the_key(person, brain, monkeypatch):
+    """On Windows an empty input can look like a keyboard."""
+    asha = person("Asha")
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
+    monkeypatch.setattr("getpass.getpass", lambda _: input())
+    assert "--setup-key" in asha.brain("init", "--server", brain.url, fails=True)
+
+
 def test_server_not_running_is_explained(person, brain):
     brain.stop()
     error = person("Asha").brain("init", "--server", brain.url, "--setup-key", "x", fails=True)

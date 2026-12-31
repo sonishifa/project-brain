@@ -5,6 +5,7 @@ import subprocess
 import sys
 import threading
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -108,7 +109,34 @@ def test_restore_refuses_while_server_runs(store, db_path, tmp_path):
         with pytest.raises(BackupError, match="running"):
             restore(tmp_path / "copy.db", db_path)
     assert db_path.read_bytes() == before
+    store.close()  # Windows can't move a file that is open
     restore(tmp_path / "copy.db", db_path)
+
+
+@pytest.mark.parametrize("blocked", ["brain.db", "brain.db-shm", "ready"])
+def test_blocked_restore_puts_everything_back(tmp_path, monkeypatch, blocked):
+    """Windows refuses to move a file that another program has open."""
+    from project_brain.server import backup as module
+
+    db = tmp_path / "brain.db"
+    Store(db).close()
+    backup(db, tmp_path / "copy.db")
+    for ending in ("-wal", "-shm"):
+        (tmp_path / f"brain.db{ending}").write_bytes(b"newest saves")
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    real = module.os.replace
+
+    def replace(old, new):
+        name = Path(old).name
+        if name == blocked or (blocked == "ready" and Path(new) == db and ".tmp-" in name):
+            raise PermissionError("in use")
+        real(old, new)
+
+    monkeypatch.setattr(module.os, "replace", replace)
+    with pytest.raises(BackupError, match="another program"):
+        restore(tmp_path / "copy.db", db)
+    after = {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.suffix != ".lock"}
+    assert after == before
 
 
 def test_two_servers_cannot_share_a_database(db_path):
