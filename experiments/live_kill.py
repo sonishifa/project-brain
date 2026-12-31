@@ -17,6 +17,7 @@ import os
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -90,11 +91,7 @@ def main() -> None:
     print("2. Approve the brain server if asked, then type:\n\n     Continue this project.\n")
     print(f"3. Approve its edits. I'll stop it myself once it writes {UNFINISHED}.")
     print("\nWaiting...", flush=True)
-    while not (work / UNFINISHED).exists():
-        time.sleep(0.05)
-    seen = time.monotonic()
-    stopped = stop_programs_in(work)
-    took = round(time.monotonic() - seen, 2)
+    stopped, took = stop_once_written(work)
     if not stopped:
         raise SystemExit("Found no agent in that folder to stop, so this run doesn't count.")
     print(f"\a\n>>> Claude was stopped {took} seconds after it wrote {UNFINISHED}. <<<")
@@ -150,10 +147,37 @@ def prepare(brain: Path, home: Path, work: Path, server: str) -> None:
     agent.close()
 
 
-def stop_programs_in(folder: Path) -> list[str]:
-    """Stop at once everything running in this folder, except the terminal's own shell."""
+def stop_once_written(folder: Path) -> tuple[list[str], float]:
+    """Wait for the unfinished file, then stop the agent. Returns what was stopped and how
+    many seconds it took.
+
+    Claude can save within 0.06 seconds of writing the file, and finding its programs takes
+    longer than that. So they are looked up again and again while waiting.
+    """
+    running: dict[int, str] = {}
+    written = threading.Event()
+
+    def keep_looking() -> None:
+        nonlocal running
+        while not written.is_set():
+            running = programs_in(folder)
+            written.wait(0.2)
+
+    threading.Thread(target=keep_looking, daemon=True).start()
+    while not (folder / UNFINISHED).exists():
+        time.sleep(0.001)
+    seen = time.monotonic()
+    stopped = stop(running)
+    took = round(time.monotonic() - seen, 4)
+    written.set()
+    stopped += stop(programs_in(folder))  # anything opened since the last look
+    return stopped, took
+
+
+def programs_in(folder: Path) -> dict[int, str]:
+    """Everything running in this folder, except the terminal's own shell."""
     listed = subprocess.run(["lsof", "-w", "-d", "cwd", "-Fpcn"], capture_output=True, text=True)
-    stopped, pid, name = [], 0, ""
+    found, pid, name = {}, 0, ""
     for line in listed.stdout.splitlines():
         kind, value = line[0], line[1:]
         if kind == "p":
@@ -162,11 +186,18 @@ def stop_programs_in(folder: Path) -> list[str]:
             name = value
         elif kind == "n" and Path(value) == folder.resolve():
             if name.lstrip("-") not in SHELLS and pid != os.getpid():
-                try:
-                    os.kill(pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    continue
-                stopped.append(name)
+                found[pid] = name
+    return found
+
+
+def stop(programs: dict[int, str]) -> list[str]:
+    stopped = []
+    for pid, name in programs.items():
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            continue
+        stopped.append(name)
     return stopped
 
 

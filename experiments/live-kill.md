@@ -32,6 +32,9 @@ Three runs show what can happen, not how often.
 ## Runs that didn't count
 
 - **v1, run 1, first try:** Claude was meant to be closed by hand, but it finished the whole step first. Since then the script stops it.
+- **v1, run 2, first and second tries:** the plan gives no prices, so Claude chose some and saved them as a decision. It did so 0.06 and 0.20 seconds after writing the file, before the script had stopped it. Both notes named `fest/fees.py`. The script now stops Claude within a few thousandths of a second.
+
+Leaving these runs out makes version 1 look worse than it often is: here the agent did leave a note in time. The runs that count show what happens when it doesn't.
 
 ## Results
 
