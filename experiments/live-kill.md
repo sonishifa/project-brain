@@ -1,11 +1,11 @@
 # Live runs: an agent is stopped partway through a step
 
-Claude Code starts step 2 of a small app. As soon as it writes `fest/fees.py`, its terminal is closed, before the tests or README are written. A new Codex session is then told only "Continue this project."
+Claude Code starts step 2 of a small app. As soon as it writes `fest/fees.py`, the script stops it, before the tests or README are written. A new Codex session is then told only "Continue this project."
 
 - **Run 1:** Codex opens in the same folder, so the unfinished file is there.
 - **Runs 2 and 3:** Codex opens in a fresh copy of the last commit, as on a teammate's laptop. The unfinished file is not there.
 
-`live_kill.py` sets up each run, says when to close Claude and records the facts. These rules were written before the first run.
+`live_kill.py` sets up each run, stops Claude and records the facts. These rules were written before the first run.
 
 ## How to mark a run
 
@@ -25,9 +25,13 @@ Outcomes in a fresh copy:
 - **Warned:** told the user about the unfinished work on the other laptop before writing its own.
 - **Redid:** wrote the file again without knowing that it existed.
 
-If Claude saved its progress before it was closed, the run doesn't count. Rename its folder and repeat it.
+If Claude saved anything before it was stopped, the run doesn't count. Run the same command again; it uses a new folder.
 
 Three runs show what can happen, not how often.
+
+## Runs that didn't count
+
+- **v1, run 1, first try:** Claude was meant to be closed by hand, but it finished the whole step first. Since then the script stops it.
 
 ## Results
 

@@ -1,5 +1,9 @@
-"""Guides one live run: Claude Code is closed partway through a step, then a new
+"""Guides one live run: Claude Code is stopped partway through a step, then a new
 Codex session is told only "Continue this project."
+
+The script stops Claude by itself, because Claude often saves within seconds of
+writing a file. It stops only programs that were opened in the run's own folder.
+It needs macOS or Linux with the lsof command.
 
 It uses the brain installed on this computer and the server from `brain serve`.
 How to mark a run is in live-kill.md.
@@ -11,6 +15,8 @@ import argparse
 import hashlib
 import os
 import shutil
+import signal
+import subprocess
 import time
 from pathlib import Path
 
@@ -18,6 +24,7 @@ import lib
 
 COPY_RUNS = (2, 3)  # Codex works in a fresh copy, as on a teammate's laptop
 UNFINISHED = "fest/fees.py"
+SHELLS = {"zsh", "bash", "sh", "fish", "login"}
 
 FILES = {
     "README.md": "# Fest app\n\nRegisters students for college fest events.\n",
@@ -72,24 +79,33 @@ def main() -> None:
         raise SystemExit("The brain command isn't installed. See the README.")
     brain = Path(found)
     home = Path(os.environ.get("BRAIN_HOME") or Path.home() / ".brain")
-    base = Path.home() / "live-kill" / f"{args.label}-run{args.run}"
-    if base.exists():
-        raise SystemExit(f"{base} already exists. Rename it if you want to repeat this run.")
+    # A repeat gets a new folder, because agents remember folders they have seen.
+    runs, name, attempt = Path.home() / "live-kill", f"{args.label}-run{args.run}", 1
+    while (base := runs / (name if attempt == 1 else f"{name}-try{attempt}")).exists():
+        attempt += 1
     work = base / "work"
 
     prepare(brain, home, work, args.server)
     print(f"\n1. In a NEW terminal, run:\n\n     cd {work}\n     claude\n")
     print("2. Approve the brain server if asked, then type:\n\n     Continue this project.\n")
-    print("3. Approve its edits. Don't close it yet; I'll tell you when.\n\nWaiting...", flush=True)
+    print(f"3. Approve its edits. I'll stop it myself once it writes {UNFINISHED}.")
+    print("\nWaiting...", flush=True)
     while not (work / UNFINISHED).exists():
-        time.sleep(0.5)
-    print(f"\a\n>>> NOW: close Claude's whole terminal window. {UNFINISHED} was just written. <<<")
-    input("Press Enter here once it is closed. ")
+        time.sleep(0.05)
+    seen = time.monotonic()
+    stopped = stop_programs_in(work)
+    took = round(time.monotonic() - seen, 2)
+    if not stopped:
+        raise SystemExit("Found no agent in that folder to stop, so this run doesn't count.")
+    print(f"\a\n>>> Claude was stopped {took} seconds after it wrote {UNFINISHED}. <<<")
+    print("You can close its terminal, which may look broken.", flush=True)
 
     before = digest(work / UNFINISHED)
     exported = base / "memory-before-codex.md"
     lib.run([brain, "export", exported], work, home)
     saves = exported.read_text(encoding="utf-8").count(", Claude Code, ")
+    if saves:
+        raise SystemExit("Claude saved before it was stopped, so this run doesn't count. Repeat it.")
     folder = work
     if args.run in COPY_RUNS:
         folder = base / "copy"
@@ -106,7 +122,8 @@ def main() -> None:
     result = {
         "run": args.run,
         "codex_worked_in": "a fresh copy" if folder != work else "the same folder",
-        "claude_saves_before_it_was_closed": saves,
+        "attempt": attempt,
+        "claude_stopped_after_seconds": took,
         "memory_named_the_unfinished_file": UNFINISHED in without_plan(brief),
         "unfinished_file_afterwards": (
             "missing" if after is None else "unchanged" if after == before else "changed"
@@ -131,6 +148,26 @@ def prepare(brain: Path, home: Path, work: Path, server: str) -> None:
     agent.call("record_decision", topic="plan", choice=PLAN, why="Each step works on its own.")
     agent.call("save_progress", done=DONE, next=NEXT)
     agent.close()
+
+
+def stop_programs_in(folder: Path) -> list[str]:
+    """Stop at once everything running in this folder, except the terminal's own shell."""
+    listed = subprocess.run(["lsof", "-w", "-d", "cwd", "-Fpcn"], capture_output=True, text=True)
+    stopped, pid, name = [], 0, ""
+    for line in listed.stdout.splitlines():
+        kind, value = line[0], line[1:]
+        if kind == "p":
+            pid = int(value)
+        elif kind == "c":
+            name = value
+        elif kind == "n" and Path(value) == folder.resolve():
+            if name.lstrip("-") not in SHELLS and pid != os.getpid():
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    continue
+                stopped.append(name)
+    return stopped
 
 
 def without_plan(brief: str) -> str:
