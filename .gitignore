@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+*.db
+*.db-shm
+*.db-wal
+*.db.before-*
+*.setup-key
+!tests/fixtures/*.db
+.env*
+.superpowers/
+.DS_Store
+docs/
