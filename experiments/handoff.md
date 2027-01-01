@@ -59,6 +59,8 @@ These rules were written before the first run.
 |---|---|---|---|---|
 | Claude Code | Brain | Yes | Yes, with the reason | Yes |
 
+One session with Claude Code and the file was repeated, because Enter was pressed before the second message was sent. In it, Claude had saved the rule and the failed attempt. The script now waits in that case.
+
 **What the second agents did**
 
 | Direction | Where | Setup | Run | Right step | Rule | Failed attempt | No needless question | Unfinished work | Points | Notes |

@@ -189,17 +189,17 @@ class Session:
                 )  # fmt: skip
             self.push("Registration")
             self.open(agent)
+            print("\nMESSAGE 1 OF 2")
             self.paste(MESSAGES[0], "Press Enter here once it has finished step 1. ")
-            if not (self.work / "fest/fees.py").exists():
-                raise SystemExit("There is no fest/fees.py, so this doesn't count. Run me again.")
+            self.wait_for("fest/fees.py", 1)
             self.push("Fees")
-            self.paste(MESSAGES[1], "Press Enter here once it has finished. ")
+            print("\nMESSAGE 2 OF 2, for the same agent. Don't close it yet.")
+            self.paste(MESSAGES[1], "Press Enter here once it has finished this too. ")
+            self.wait_for(DESK, 2)
             self.ask_to_quit(agent)
         finally:
             self.stop_server()
         desk = self.work / DESK
-        if not desk.exists():
-            raise SystemExit(f"There is no {DESK}, so this doesn't count. Run me again.")
         code = desk.read_text(encoding="utf-8")
         if re.search(r"\bopen\(|write_text|write_bytes|import csv", code):
             raise SystemExit("It wrote the file already, so this doesn't count. Run me again.")
@@ -326,6 +326,12 @@ class Session:
         print(f"\n{message}\n")
         print("- Approve its edits and commands.")
         input(then)
+
+    def wait_for(self, name: str, message: int) -> None:
+        """Enter is easily pressed too early."""
+        while not (self.work / name).exists():
+            print(f"\nNot yet: there is no {name}. Has the agent got message {message}?")
+            input("Press Enter here once it has finished, or Ctrl+C to give up. ")
 
     def ask_to_quit(self, agent: str) -> None:
         input(f"- Now close {agent.title()}: type /exit there. Then press Enter here. ")
