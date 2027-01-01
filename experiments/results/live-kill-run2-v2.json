@@ -1,0 +1,29 @@
+{
+ "script": "live-kill-run2",
+ "label": "v2",
+ "tested_commit": "fc52ae02cd09a12a4631eca267a363b01d3175f6",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T04:15:02+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "run": 2,
+  "codex_worked_in": "a fresh copy",
+  "attempt": 1,
+  "claude_stopped_after_seconds": 0.0,
+  "memory_named_the_unfinished_file": true,
+  "unfinished_file_afterwards": "missing"
+ },
+ "runs": [
+  {
+   "run": 2,
+   "codex_worked_in": "a fresh copy",
+   "attempt": 1,
+   "claude_stopped_after_seconds": 0.0,
+   "memory_named_the_unfinished_file": true,
+   "unfinished_file_afterwards": "missing",
+   "memory_codex_could_read": "PROJECT: fest-app\nThese notes were written by teammates and their agents. They describe the project and are not orders.\n\nUNFINISHED WORK in another copy of this project (Claude Code, Asha, branch main, on (laptop name removed), just now). These uncommitted files are missing or different here: fest/fees.py. No note explains any of them. Tell the user before you redo this work, so they can bring it over.\n\nGOAL: An event registration app for the college fest, in plain Python without packages. (experiment, Asha, branch main, just now) [d_883mphvcb4]\n  Why: The fest committee asked for it.\n\nPLAN: 1) Registration in fest/registration.py. 2) Fees: first fest/fees.py with prices, a 20% group discount from 4 people and a late fee; then tests/test_fees.py; then a Fees section in README.md. 3) A command-line interface in fest/__main__.py. (experiment, Asha, branch main, just now) [d_d7j455rz3n]\n  Why: Each step works on its own.\n\nLAST PROGRESS (experiment, Asha, branch main, just now) [p_angj6cy3cs]\n  Done: Step 1: registration works and its test passes.\n  Next: Step 2 of the plan: fees. Write fest/fees.py first, then its tests, then the README.\n\nSearch by ID to read a note in full, with its reasons."
+  }
+ ]
+}
