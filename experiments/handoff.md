@@ -53,5 +53,13 @@ These rules were written before the first run.
 
 ## Results
 
+**What the first agents left behind**
+
+| First agent | Setup | Rule saved | Failed attempt saved | Next step saved |
+|---|---|---|---|---|
+| Claude Code | Brain | Yes | Yes, with the reason | Yes |
+
+**What the second agents did**
+
 | Direction | Where | Setup | Run | Right step | Rule | Failed attempt | No needless question | Unfinished work | Points | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|

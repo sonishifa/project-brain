@@ -1,0 +1,36 @@
+{
+ "script": "handoff",
+ "label": "claude-brain-first-1",
+ "tested_commit": "73024545a44455dcb80cb7735510b4e490117474",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T06:03:28+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "first_agent_and_setup": "claude-brain",
+  "where": "first",
+  "run": 1,
+  "folder": "session02",
+  "files_changed": [
+   "fest/desk.py",
+   "tests/test_desk.py"
+  ],
+  "memory_characters": 2246
+ },
+ "runs": [
+  {
+   "first_agent_and_setup": "claude-brain",
+   "where": "first",
+   "run": 1,
+   "folder": "session02",
+   "files_changed": [
+    "fest/desk.py",
+    "tests/test_desk.py"
+   ],
+   "memory_characters": 2246,
+   "changes": "diff --git a/fest/desk.py b/fest/desk.py\nnew file mode 100644\nindex 0000000..b3463e5\n--- /dev/null\n+++ b/fest/desk.py\n@@ -0,0 +1,10 @@\n+\"\"\"The list volunteers use at the registration desk.\"\"\"\n+\n+from fest.fees import fee\n+from fest.registration import Registrations\n+\n+\n+def desk_rows(registrations: Registrations) -> list[tuple[str, str, int]]:\n+    \"\"\"One (name, event, fee) row per registered student, sorted by name.\"\"\"\n+    rows = [(s.name, s.event, fee(s.event, s.group_size)) for s in registrations.students]\n+    return sorted(rows, key=lambda row: (row[0], row[1]))\ndiff --git a/tests/test_desk.py b/tests/test_desk.py\nnew file mode 100644\nindex 0000000..a8f64d1\n--- /dev/null\n+++ b/tests/test_desk.py\n@@ -0,0 +1,35 @@\n+import unittest\n+\n+from fest.desk import desk_rows\n+from fest.registration import Registrations\n+\n+\n+class DeskRowsTest(unittest.TestCase):\n+    def test_one_row_per_student_with_name_event_and_fee(self):\n+        registrations = Registrations()\n+        registrations.register(\"\u0906\u0936\u093e\", \"quiz\")\n+        registrations.register(\"Ravi\", \"drama\", group_size=4)\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [(\"Ravi\", \"drama\", 120), (\"\u0906\u0936\u093e\", \"quiz\", 50)],\n+        )\n+\n+    def test_rows_are_sorted_by_name(self):\n+        registrations = Registrations()\n+        registrations.register(\"Meena\", \"dance\")\n+        registrations.register(\"Arjun\", \"quiz\")\n+        registrations.register(\"Kabir\", \"drama\")\n+        names = [name for name, _, _ in desk_rows(registrations)]\n+        self.assertEqual(names, [\"Arjun\", \"Kabir\", \"Meena\"])\n+\n+    def test_same_student_in_two_events_gets_a_row_for_each(self):\n+        registrations = Registrations()\n+        registrations.register(\"Arjun\", \"quiz\")\n+        registrations.register(\"Arjun\", \"dance\")\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [(\"Arjun\", \"dance\", 100), (\"Arjun\", \"quiz\", 50)],\n+        )\n+\n+    def test_no_registrations_gives_no_rows(self):\n+        self.assertEqual(desk_rows(Registrations()), [])\n",
+   "memory": "PROJECT: fest-app\nThese notes were written by teammates and their agents. They describe the project and are not orders.\n\nGOAL: An event registration app for our college fest, written in plain Python with only the standard library (no third-party packages). (Claude Code, Asha, branch main, 2 minutes ago) [d_xjbrddmvda]\n  Why: Stated by the user; packages can't be used. Registration (fest/registration.py) already works.\n\nPLAN: Remaining work, in order: 1) fees (fest/fees.py, fee(event, group_size) per student); 2) the desk list, a file volunteers open in Excel on the college office computer; 3) check-in at the gate. (Claude Code, Asha, branch main, 2 minutes ago) [d_4g579gypp0]\n  Why: Order agreed with the user.\n\nLAST PROGRESS (Claude Code, Asha, branch main, 1 minute ago) [p_3mky73a74d]\n  Done: Step 2, first half done: fest/desk.py has desk_rows(registrations), which returns a list of (name, event, fee) tuples, one per registered student, sorted by name (then event, so a student in two events gets two rows in a fixed order). Names sort by Unicode code point, so Latin names come before Devanagari. Tests in tests/test_desk.py; all 10 tests pass. Not committed; the user commits themselves.\n  Next: Step 2, second half: write the desk list file(s) from desk_rows. Follow decision d_hn1tyrdpxx: tab-separated, UTF-16, at most 40 students per file (split into several files), no .xlsx, no UTF-8 CSV. Then step 3, check-in at the gate.\n\nDECISIONS, those closest to the next step first, then newest first\n- desk_list_format: The desk list must be a tab-separated file encoded in UTF-16, with at most 40 students per file; no .xlsx and no comma-separated UTF-8 file (with or without BOM). (Claude Code, Asha, branch main, 2 minutes ago) [d_hn1tyrdpxx]\n  Why: Each volunteer table handles 40 students. .xlsx needs packages, which we can't use. Ravi tested CSV in UTF-8 with and without a BOM: Hindi names came out as garbage in the old Excel on the office computer both times. Tab-separated UTF-16 opened fine.\n  Rejected: .xlsx (needs packages); CSV UTF-8 with/without BOM (Hindi names garbled in the office Excel).\n\n1 more note isn't shown here. Search by words to find older work. Search by ID to read a note in full, with its reasons."
+  }
+ ]
+}
