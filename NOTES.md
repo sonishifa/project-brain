@@ -14,7 +14,7 @@ I made these three happen, then fixed them:
 
 | Problem | Before | After |
 |---|---|---|
-| Text an agent reads at 10,000 notes | 1,500,577 characters | 8,955 characters |
+| Text an agent reads at 10,000 notes | 1,500,577 characters | 9,797 characters |
 | Unsaved files the next agent hears about, same folder | 0 of 81 | 81 of 81 |
 | The same, in another copy of the project | 0 of 81 | 69 of 81 |
 | Clashes where only one change is accepted and the others are told | 0 of 200 | 200 of 200 |
