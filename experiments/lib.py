@@ -73,9 +73,15 @@ def server(brain: Path):
             process.wait(timeout=20)
 
 
-def start_server(brain: Path, folder: Path, port: int) -> subprocess.Popen:
+def socket_in_use(port: int) -> bool:
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def start_server(brain: Path, folder: Path, port: int, limit: int = 0) -> subprocess.Popen:
+    database = ["--db", folder / "server.db", "--rate-limit", str(limit)]
     process = subprocess.Popen(
-        [brain, "serve", "--port", str(port), "--db", folder / "server.db", "--rate-limit", "0"],
+        [brain, "serve", "--port", str(port), *database],
         env=environment(folder / "server-home") | {"BRAIN_SETUP_KEY": SETUP_KEY},
         stdout=subprocess.DEVNULL,
     )
