@@ -116,14 +116,15 @@ class BrainClient:
         result.hidden, result.entry_kind = hidden, entry.kind
         return result
 
-    def context(self) -> ContextResult:
+    def context(self, branch: str | None = None) -> ContextResult:
         self.flush(time.monotonic() + self._patience())
         problem = None
+        on_branch = {"branch": branch[:300]} if branch else {}
         if self.queue.files() and self._offline:
             problem = self._cannot_reach()  # flush has just tried
         else:
             try:
-                context = self._request("GET", "/v1/context", Context)
+                context = self._request("GET", "/v1/context", Context, params=on_branch)
                 self.cache.write(context)
                 return ContextResult(context=context, queued=self.queue.entries())
             except Refused as e:

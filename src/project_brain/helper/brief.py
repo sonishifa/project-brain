@@ -68,7 +68,8 @@ def render_brief(result: ContextResult, local: LocalView | None = None) -> str:
         room = LIMIT - length([*head, latest])
         return join([*head, latest, render_waiting(waiting, room)])
 
-    decisions = in_effect(context.decisions)
+    newest = in_effect(context.decisions)
+    decisions = in_effect([*context.related, *newest])
     clashes = render_clashes(context, decisions)
     if not (decisions or context.progress or context.clashes or result.queued or local.live):
         return join(
@@ -85,13 +86,17 @@ def render_brief(result: ContextResult, local: LocalView | None = None) -> str:
     on_this_laptop = render_waiting(waiting, room - NAMES - 200)
     rest = [d for d in decisions if d.topic not in HEADLINES]
     count = context.decision_count or len(decisions)
-    names = [Pointer(topic=d.topic, id=d.id) for d in rest] + context.more_decisions
+    names = [Pointer(topic=d.topic, id=d.id) for d in rest]
+    names += [p for p in context.more_decisions if p.topic not in {d.topic for d in rest}]
     unnamed = count - (len(decisions) - len(rest)) - len(names)
     room -= length([on_this_laptop])
-    shown = render_decisions(rest, names, unnamed, room)
+    title = "DECISIONS, newest first"
+    if context.related:
+        title = "DECISIONS, those closest to the next step first, then newest first"
+    shown = render_decisions(title, rest, names, unnamed, room)
 
     text = join([*head, on_this_laptop, clashes, headlines, latest, others, shown])
-    listed = [*context.decisions, *context.more_decisions, *context.progress, *context.clashes]
+    listed = [*decisions, *context.more_decisions, *context.progress, *context.clashes]
     hidden = context.total_entries - sum(e.id in text for e in listed)
     return join([text, render_footer(hidden)])
 
@@ -184,7 +189,9 @@ def render_others(sessions: list[Entry], live: list[Session]) -> str:
     return grow(render, len(shown), 2, OTHERS)
 
 
-def render_decisions(rest: list[Entry], names: list[Pointer], unnamed: int, room: int) -> str:
+def render_decisions(
+    title: str, rest: list[Entry], names: list[Pointer], unnamed: int, room: int
+) -> str:
     """`names` starts with the same decisions as `rest`, and has older ones too."""
     if not names:
         return ""
@@ -195,12 +202,12 @@ def render_decisions(rest: list[Entry], names: list[Pointer], unnamed: int, room
             for d, level in zip(rest, levels, strict=True)
             if level
         ]
-        parts = ["\n".join(["DECISIONS, newest first", *lines])] if lines else []
+        parts = ["\n".join([title, *lines])] if lines else []
         left = [p for n, p in enumerate(names) if n >= len(levels) or not levels[n]]
         if left or unnamed > 0:
-            title = "MORE DECISIONS (read them with search): "
-            listed = listing([f"{p.topic} [{p.id}]" for p in left], NAMES - len(title), unnamed)
-            parts.append(title + listed)
+            start = "MORE DECISIONS (read them with search): "
+            listed = listing([f"{p.topic} [{p.id}]" for p in left], NAMES - len(start), unnamed)
+            parts.append(start + listed)
         return "\n".join(parts)
 
     return grow(render, len(rest), 3, room)

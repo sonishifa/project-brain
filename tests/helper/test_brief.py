@@ -252,3 +252,29 @@ def test_own_unshared_work_comes_first():
 def test_waiting_decisions_are_shown_as_proposals():
     text = brief([entry("decision")], queue=[queued("decision", choice="Use files.", proposed=True)])
     assert "(PROPOSED, not decided yet) Use files." in text and "Use SQLite." in text
+
+
+def test_decisions_about_the_next_step_come_first():
+    project = largest()
+    rule = entry("decision", topic="wristbands", choice="Never reuse an ID.", minutes=9999)
+    text = brief(**project, related=[rule])
+    assert text.index("Never reuse an ID.") < text.index("C end. 00000")
+    assert len(text) <= LIMIT
+
+
+def test_a_related_decision_is_counted_once():
+    decisions = [entry("decision", topic=f"topic {n}", choice=f"Choice {n}.") for n in range(5)]
+    text = brief(decisions, related=[decisions[3]], decision_count=5)
+    assert text.count("Choice 3.") == 1 and text.index("Choice 3.") < text.index("Choice 0.")
+    assert "MORE DECISIONS" not in text
+    old = entry("decision", topic="old", choice="Old rule.")
+    text = brief(decisions, related=[old], decision_count=8, total_entries=8)
+    assert "Old rule." in text and "2 more" in text.split("MORE DECISIONS")[1]
+
+
+def test_a_related_decision_is_not_named_again():
+    old = entry("decision", topic="old", choice="Old rule.")
+    named = [Pointer(topic="old", id=old.id), Pointer(topic="older", id="d_older00000")]
+    text = brief(related=[old], more_decisions=named, decision_count=2, total_entries=2)
+    assert text.count(old.id) == 1
+    assert "older [d_older00000]" in text.split("MORE DECISIONS")[1]

@@ -2,6 +2,8 @@
 
 import re
 
+import pytest
+
 from project_brain.models import Report
 
 
@@ -104,3 +106,70 @@ def test_other_projects_never_see_reports(store, owner):
     other_id, token = store.create_project("other", owner="Ravi", device="laptop")
     store.report(store.caller(token), "a" * 16, report())
     assert store.context(owner.project_id).checkouts == []
+
+
+# --- Old decisions that the next step touches -----------------------------
+
+
+@pytest.fixture
+def busy(store, owner, decision, clock):
+    """An old rule under 200 newer decisions."""
+    rule = store.add_entry(
+        owner, decision(topic="wristbands", choice="Never reuse a registration ID.")
+    )
+    for n in range(200):
+        clock.forward(minutes=1)
+        store.add_entry(owner, decision(topic=f"page {n}", choice=f"Use option A for page {n}."))
+    clock.forward(minutes=1)
+    return rule
+
+
+STEP = "Let teams cancel. Add cancel(registration_id) to the Registrations class."
+
+
+def test_old_decisions_about_the_next_step_are_sent(store, owner, progress, busy):
+    assert busy.id not in [d.id for d in store.context(owner.project_id).related]
+    store.add_entry(owner, progress(next=STEP))
+    context = store.context(owner.project_id)
+    assert context.related[0].id == busy.id and len(context.related) <= 5
+    assert context.decision_count == 201
+
+
+def test_the_closest_decisions_come_first(store, owner, decision, progress, clock):
+    for n in range(20):
+        store.add_entry(owner, decision(topic=f"form {n}", choice="Check the registration form."))
+        clock.forward(minutes=1)
+    best = store.add_entry(
+        owner, decision(topic="numbers", choice="A cancelled registration is never given away.")
+    )
+    for n in range(20, 40):
+        clock.forward(minutes=1)
+        store.add_entry(owner, decision(topic=f"form {n}", choice="Check the registration form."))
+    store.add_entry(owner, progress(next=STEP))
+    related = store.context(owner.project_id).related
+    assert related[0].id == best.id and len(related) == 5
+
+
+def test_related_uses_the_branch_being_worked_on(store, owner, progress, busy, clock):
+    store.add_entry(owner, progress(next=STEP, branch="teams", session_id="s1"))
+    clock.forward(minutes=1)
+    store.add_entry(owner, progress(next="Fix a typo", branch="main", session_id="s2"))
+    assert busy.id not in [d.id for d in store.context(owner.project_id, "main").related]
+    assert store.context(owner.project_id, "teams").related[0].id == busy.id
+
+
+def test_replaced_goal_and_other_projects_are_not_related(store, owner, decision, progress):
+    old = store.add_entry(owner, decision(choice="Registration IDs are numbers."))
+    store.add_entry(owner, decision(choice="Use words.", replaces=old.id))
+    store.add_entry(owner, decision(topic="goal", choice="A registration app."))
+    _, token = store.create_project("other", owner="Ravi", device="laptop")
+    store.add_entry(store.caller(token), decision(choice="Registration is closed."))
+    store.add_entry(owner, progress(next=STEP))
+    assert store.context(owner.project_id).related == []
+
+
+@pytest.mark.parametrize("step", ["", "!!! ??", 'a "quoted" AND (broken* NEAR', "\0 registration", "फॉर्म"])
+def test_any_next_step_can_be_read(store, owner, progress, decision, step):
+    store.add_entry(owner, decision())
+    store.add_entry(owner, progress(next=step or "-"))
+    store.context(owner.project_id)

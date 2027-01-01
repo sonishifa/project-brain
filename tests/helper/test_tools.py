@@ -5,12 +5,14 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 
 import anyio
 import pytest
 from mcp import Client, Implementation, StdioServerParameters
 
 from project_brain.helper.config import ProjectConfig, save_token
+from project_brain.models import NewEntry, new_id
 
 
 class Laptop:
@@ -91,7 +93,7 @@ def team(tmp_path, brain, db, monkeypatch):
     asha, ravi = Laptop(tmp_path / "asha"), Laptop(tmp_path / "ravi")
     asha.connect(brain.url, project_id, asha_token, monkeypatch)
     ravi.connect(brain.url, project_id, ravi_token, monkeypatch)
-    asha.project_id = project_id
+    asha.project_id, asha.token = project_id, asha_token
     return asha, ravi
 
 
@@ -489,3 +491,27 @@ def test_a_closed_terminal_still_reports(repos):
     if sys.platform != "win32":  # there, a stopped program can't do anything more
         [there] = ravi.run(READ)
         assert "UNFINISHED WORK" in there and "fees.py" in there
+
+
+def test_old_decisions_about_this_branch_are_shown(team, db):
+    asha, ravi = team
+    asha.git("init", "-b", "teams")
+    ravi.git("init", "-b", "main")
+    asha.run(decide(topic="wristbands", choice="Never reuse a registration ID."))
+    for n in range(60):  # straight to the server, because a helper would take seconds
+        now = datetime.now(timezone.utc)
+        newer = NewEntry(
+            id=new_id("decision"),
+            kind="decision",
+            topic=f"page {n}",
+            body={"choice": f"Use option A for page {n}.", "why": "Agreed."},
+            agent="claude-code",
+            session_id="s1",
+            created_at=now,
+            sent_at=now,
+        )
+        db.add_entry(db.caller(asha.token), newer)
+    asha.run(save(next="Let teams cancel a registration."))
+    ravi.run(save(next="Fix a typo."))
+    assert "Never reuse a registration ID." in asha.run(READ)[0]
+    assert "Never reuse a registration ID." not in ravi.run(READ)[0]

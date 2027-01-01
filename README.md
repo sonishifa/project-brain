@@ -105,7 +105,7 @@ Just work with your agent. The setup files tell it to read the memory first and 
 - **Two people can't change the same decision without knowing.** Only a change based on the current decision is accepted. Otherwise the agent is shown the current one and nothing is saved. A clash made while offline is shown to everyone until someone settles it. This works per topic: it can't stop code that goes against a decision.
 - **Nothing is edited or overwritten.** New notes are added beside old ones. The only exception is `brain redact`.
 - **Limits:** 1,000 characters for each part of a note, 500 for a decision and 1,500 for the plan.
-- **Long projects:** an agent starts with at most 10,000 characters: the goal, the plan, the latest progress and the newest decisions. Older decisions are listed by name while they fit, then only counted. Nothing is deleted, and agents can search all of it.
+- **Long projects:** an agent starts with at most 10,000 characters: the goal, the plan, the latest progress, up to five decisions of any age that share words with the next step, and the newest decisions. Other old decisions are listed by name while they fit, then only counted. If the next step and a decision use different words for the same thing, the agent has to search for it. Nothing is deleted, and agents can search all of it.
 
 ## Host the server
 

@@ -291,8 +291,10 @@ def create_app(db_path: Path, setup_key: str, rate_limit: int = 120) -> FastAPI:
         return {"code": store.create_invite(caller, body.name)}
 
     @app.get("/v1/context")
-    def context(caller: Member) -> Context:
-        return store.context(caller.project_id)
+    def context(
+        caller: Member, branch: Annotated[str | None, Query(max_length=300)] = None
+    ) -> Context:
+        return store.context(caller.project_id, branch)
 
     @app.put("/v1/checkouts/{checkout_id}")
     def report(

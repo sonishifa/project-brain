@@ -202,6 +202,7 @@ class Context(BaseModel):
     project_id: str
     project_name: str
     decisions: list[Entry]  # the goal, the plan and the newest others, without clashes
+    related: list[Entry] = []  # of any age, closest to the next step first
     more_decisions: list[Pointer] = []  # older ones, up to a limit
     decision_count: int | None = None  # all that are in effect; older servers don't say
     progress: list[Entry]  # the latest of each recent session

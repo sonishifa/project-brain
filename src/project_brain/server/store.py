@@ -5,7 +5,9 @@ text of an entry that contains a leaked secret.
 """
 
 import hashlib
+import itertools
 import json
+import re
 import secrets
 import sqlite3
 import threading
@@ -36,6 +38,8 @@ INVITE_LIFETIME = timedelta(days=7)
 # What a fresh agent is sent. More than this wouldn't fit in what it reads.
 WHOLE_DECISIONS = 50  # besides the goal and the plan
 NAMED_DECISIONS = 100
+RELATED_DECISIONS = 5
+STEP_WORDS = 60
 RECENT_SESSIONS = 10
 RECENT_CHECKOUTS = 20
 CHECKOUT_LIFETIME = timedelta(days=7)
@@ -378,8 +382,9 @@ class Store:
         )
         return [to_entry(row) for row in rows]
 
-    def context(self, project_id: str) -> Context:
-        """What a fresh agent needs. The size stays limited as the history grows."""
+    def context(self, project_id: str, branch: str | None = None) -> Context:
+        """What a fresh agent needs. The size stays limited as the history grows.
+        `branch` is the one the agent works on."""
         db = self._db
         db.execute("BEGIN")  # so that every query sees the same moment
         try:
@@ -411,13 +416,17 @@ class Store:
                 " WHERE project_id = ? AND kind = 'decision' AND version IS NULL",
                 (project_id,),
             ).fetchall()
+            progress = self._entries(db, latest)
+            on_branch = [e for e in progress if e.branch == branch]
+            step = next((e.body.next for e in on_branch or progress), "")
             return Context(
                 project_id=project_id,
                 project_name=project["name"],
                 decisions=self._entries(db, [*headlines, *others[:WHOLE_DECISIONS]]),
+                related=self._related(db, step, {d["seq"] for d in others}),
                 more_decisions=[Pointer(topic=d["topic"], id=d["id"]) for d in more],
                 decision_count=len(current),
-                progress=self._entries(db, latest),
+                progress=progress,
                 clashes=[e for e in self._entries(db, clashes) if e.status == "clash"],
                 checkouts=self._checkouts(db, project_id),
                 total_entries=total,
@@ -433,6 +442,24 @@ class Store:
             db.execute(f"{ENTRY_COLUMNS} WHERE e.seq = ?", (row["seq"],)).fetchone() for row in rows
         ]
         return sorted(map(to_entry, found), key=lambda e: (e.created_at, e.seq), reverse=True)
+
+    def _related(self, db: sqlite3.Connection, step: str, current: set[int]) -> list[Entry]:
+        """Decisions in effect that share the most telling words with the next step."""
+        words = list(dict.fromkeys(re.findall(r"[^\W_]{3,}", step.lower())))[:STEP_WORDS]
+        if not words or not current:
+            return []
+        found = db.execute(
+            # Rare words count for more, so "the" and "add" hardly matter.
+            "SELECT rowid FROM entries_search WHERE entries_search MATCH ?"
+            " ORDER BY bm25(entries_search)",
+            (" OR ".join(f'"{word}"' for word in words),),
+        )
+        ours = (row["rowid"] for row in found if row["rowid"] in current)
+        best = list(itertools.islice(ours, RELATED_DECISIONS))
+        return [
+            to_entry(db.execute(f"{ENTRY_COLUMNS} WHERE e.seq = ?", (seq,)).fetchone())
+            for seq in best
+        ]
 
     def _checkouts(self, db: sqlite3.Connection, project_id: str) -> list[Checkout]:
         now = self._now()

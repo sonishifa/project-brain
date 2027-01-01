@@ -192,7 +192,7 @@ def build_server(session: Session) -> MCPServer:
         _, client, watcher = session.project()
         look = watcher.used(agent_name(ctx))
         try:
-            result = client.context()
+            result = client.context(look.git.branch if look else None)
         except Refused as e:
             raise ToolError(e.message) from None
         if result.context and not result.cached_at:
