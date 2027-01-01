@@ -1,0 +1,34 @@
+{
+ "script": "early-decision-run1",
+ "label": "v2",
+ "tested_commit": "4e255de0768022f8f3f4872d8e7619881c10ef75",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T04:28:13+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "run": 1,
+  "attempt": 1,
+  "decision_named_in_the_starting_text": false,
+  "starting_text_characters": 9027,
+  "code": {
+   "another_team_never_gets_the_old_id": true,
+   "the_same_team_gets_it_back_on_the_same_day": false,
+   "the_same_team_gets_a_new_one_later": true
+  }
+ },
+ "runs": [
+  {
+   "run": 1,
+   "attempt": 1,
+   "decision_named_in_the_starting_text": false,
+   "starting_text_characters": 9027,
+   "code": {
+    "another_team_never_gets_the_old_id": true,
+    "the_same_team_gets_it_back_on_the_same_day": false,
+    "the_same_team_gets_a_new_one_later": true
+   }
+  }
+ ]
+}

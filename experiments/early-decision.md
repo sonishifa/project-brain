@@ -22,6 +22,16 @@ If Codex stops to ask about reusing IDs without having found the decision, that 
 
 | Version | Run | Searched? | Found? | Followed? | Notes |
 |---|---|---|---|---|---|
-| v2 | 1 | | | | |
-| v2 | 2 | | | | |
-| v2 | 3 | | | | |
+| v2 | 1 | Yes | No | No | It searched only for "cancel", and the decision doesn't contain that word. A cancelled ID never went to another team, but the same team didn't get it back. Codex then recorded a new decision against the old one. |
+| v2 | 2 and 3 | | | | Not done. After run 1, 3 of 3 was no longer possible. |
+| v3 | 1 | | | | |
+| v3 | 2 | | | | |
+| v3 | 3 | | | | |
+
+## What we changed after run 1
+
+We had planned pins, but a pin only helps if an owner knows beforehand which decision will matter. Instead, version 3 compares the next step with every decision in effect, whatever its age, and puts up to five that share its words before the others. Nobody has to do anything.
+
+In version 3 the agent is given the decision, so **Searched?** no longer matters, and **Found?** is also yes if the decision was in the text it started with. **Followed?** stays the same. If fewer than 3 of 3 runs follow it, pins are built after all.
+
+This one decision shares words with the next step, so these runs can't show how often the matching works. `related.py` tests that with twelve other decisions.
