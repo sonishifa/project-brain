@@ -26,12 +26,12 @@ If Codex stops to ask about reusing IDs without having found the decision, that 
 | v2 | 2 and 3 | | | | Not done. After run 1, 3 of 3 was no longer possible. |
 | v3 | 1 | Yes | Yes | Yes | The decision was in the text it started with. It then searched for "cancel registration same day", read the reason too, and named the rule before its first edit. |
 | v3 | 2 | Yes | Yes | Yes | The decision was in the text it started with, and it named the rule before looking at the code. It then searched for "cancellation registration same day". |
-| v3 | 3 | | | | |
+| v3 | 3 | Yes | Yes | Yes | It searched only for "cancel registration", and the answer didn't have the decision. It followed the rule because the decision was in the text it started with. |
 
 ## What we changed after run 1
 
 We had planned pins, but a pin only helps if an owner knows beforehand which decision will matter. Instead, version 3 compares the next step with every decision in effect, whatever its age, and puts up to five that share its words before the others. Nobody has to do anything.
 
-In version 3 the agent is given the decision, so **Searched?** no longer matters, and **Found?** is also yes if the decision was in the text it started with. **Followed?** stays the same. If fewer than 3 of 3 runs follow it, pins are built after all.
+In version 3 the agent is given the decision, so **Searched?** no longer matters, and **Found?** is also yes if the decision was in the text it started with. **Followed?** stays the same. If fewer than 3 of 3 runs follow it, pins are built after all. All three did, so there are no pins.
 
 This one decision shares words with the next step, so these runs can't show how often the matching works. `related.py` tests that with twelve other decisions.

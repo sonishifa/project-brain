@@ -21,7 +21,7 @@ At 10,000 notes, version 1 sends about 375,000 tokens and version 2 about 2,200.
 
 **Old decisions, version 3**
 
-In a live run with version 2, Codex searched only for "cancel", missed the oldest decision and broke it ([early-decision.md](early-decision.md)). Version 3 puts up to five decisions that share words with the next step before the others, whatever their age.
+In a live run with version 2, Codex searched only for "cancel", missed the oldest decision and broke it ([early-decision.md](early-decision.md)). Version 3 puts up to five decisions that share words with the next step before the others, whatever their age. Then Codex followed the decision in 3 of 3 live runs. In the third, its own search missed the decision again, so the starting text made the difference. Version 2 had only one such run, and all four used the same decision and next step.
 
 Twelve old decisions were hidden under 500 newer ones, each with a next step that touches it (`related.py`). The pairs were written before the feature.
 
