@@ -70,6 +70,7 @@ class Session:
         self._client: BrainClient | None = None
         self._watcher: Watcher | None = None
         self._lock = threading.Lock()
+        self._closing = threading.Lock()
 
     def project(self) -> tuple[Path, BrainClient, Watcher]:
         """Looked up on every call, so joining a project needs no restart."""
@@ -92,9 +93,11 @@ class Session:
             return root, self._client, self._watcher
 
     def close(self) -> None:
-        """The agent has gone, so say what it left behind."""
-        if self._watcher:
-            self._watcher.close()
+        """The agent has gone, so say what it left behind. A signal and a closed
+        input often come together, so the second call waits for the first."""
+        with self._closing:
+            if self._watcher:
+                self._watcher.close()
 
     def save(self, ctx: Context, kind: Kind, body: dict[str, Any], **fields: Any) -> SaveResult:
         started = time.monotonic()
@@ -287,13 +290,31 @@ def run_mcp(start: Path) -> None:
         session.project()  # wakes a sleeping server and sends waiting saves
     except ToolError:
         pass  # each tool explains the problem when it is called
-    for name in ("SIGTERM", "SIGHUP"):  # a closed terminal; Windows has no SIGHUP
-        if hasattr(signal, name):
-            signal.signal(getattr(signal, name), lambda *_: leave(session))
+    if os.name == "posix":  # Windows stops a program without telling it
+        leave_on_signal(session)
     try:
         build_server(session).run("stdio")
     finally:
         session.close()
+
+
+def leave_on_signal(session: Session) -> None:
+    """For a closed terminal. Python runs signal handlers in the main thread, which
+    may be asleep and not wake up. So Python also writes to a pipe, and a thread of
+    its own waits for that."""
+    stops = (signal.SIGTERM, signal.SIGHUP)
+    wakes, noted = os.pipe()
+    os.set_blocking(noted, False)
+    signal.set_wakeup_fd(noted, warn_on_full_buffer=False)
+    for stop in stops:
+        signal.signal(stop, lambda *_: None)  # without a handler, nothing is written
+
+    def wait() -> None:
+        while os.read(wakes, 1)[0] not in stops:
+            pass  # another signal, such as Ctrl+C
+        leave(session)
+
+    threading.Thread(target=wait, daemon=True).start()
 
 
 def leave(session: Session) -> None:

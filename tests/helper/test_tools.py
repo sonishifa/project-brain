@@ -5,6 +5,8 @@ import os
 import re
 import subprocess
 import sys
+import threading
+import time
 from datetime import datetime, timezone
 
 import anyio
@@ -12,6 +14,7 @@ import pytest
 from mcp import Client, Implementation, StdioServerParameters
 
 from project_brain.helper.config import ProjectConfig, save_token
+from project_brain.helper.mcp_server import Session
 from project_brain.models import NewEntry, new_id
 
 
@@ -491,6 +494,53 @@ def test_a_closed_terminal_still_reports(repos):
     if sys.platform != "win32":  # there, a stopped program can't do anything more
         [there] = ravi.run(READ)
         assert "UNFINISHED WORK" in there and "fees.py" in there
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such signals")
+def test_a_signal_stops_a_helper_that_is_waiting(tmp_path):
+    """A signal can come just before the main thread goes to sleep. Python then notes it but
+    doesn't wake up. Sending it to another thread has the same effect every time."""
+    code = """
+import signal, threading, time
+def later():
+    time.sleep(1)
+    signal.pthread_kill(threading.get_ident(), signal.SIGTERM)
+    time.sleep(60)
+threading.Thread(target=later, daemon=True).start()
+from project_brain.cli import main
+main()
+"""
+    helper = subprocess.Popen(
+        [sys.executable, "-c", code, "mcp"],
+        cwd=tmp_path,
+        stdin=subprocess.PIPE,
+        env={**os.environ, "BRAIN_HOME": str(tmp_path)},
+    )
+    try:
+        assert helper.wait(15) == 0
+    finally:
+        helper.kill()
+
+
+def test_closing_twice_waits_for_the_last_report(tmp_path):
+    """An agent that goes sends a signal and closes the input, in either order."""
+    session, reported = Session(tmp_path), []
+
+    class Slow:
+        def close(self):
+            if not reported:
+                reported.append("started")
+                time.sleep(0.3)
+                reported.append("done")
+
+    session._watcher = Slow()
+    first = threading.Thread(target=session.close)
+    first.start()
+    while not reported:
+        time.sleep(0.01)
+    session.close()
+    assert reported == ["started", "done"]
+    first.join()
 
 
 def test_old_decisions_about_this_branch_are_shown(team, db):

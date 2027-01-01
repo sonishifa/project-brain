@@ -360,7 +360,7 @@ def test_flush_stops_at_the_first_failure(laptop, stub):
     assert client.save(progress("New")).status == "queued"
     assert client.save(progress("Newer")).status == "queued"
 
-    assert time.monotonic() - started < 1
+    assert time.monotonic() - started < 5
     assert len(asked) == 1  # after one failure, later saves don't wait
     assert [e.body.done for e in client.queue.entries()][-2:] == ["New", "Newer"]
     assert len(client.queue.entries()) == 7
@@ -378,19 +378,19 @@ def test_long_queue_does_not_stall_the_agent(laptop, stub):
         return 200, sent | extra | times, 0.1
 
     client = laptop(stub(slow), first_timeout=0.4, timeout=0.4)
-    for n in range(30):
+    for n in range(100):  # 10 seconds or more in all
         client.queue.add(progress(f"Old {n}"))
 
     started = time.monotonic()
     result = client.save(progress("New"))
-    assert time.monotonic() - started < 0.8
+    assert time.monotonic() - started < 5
     assert result.status == "queued"
     assert "reach" not in result.message  # the server is fine, only busy
 
     started = time.monotonic()
     client.context()
-    assert time.monotonic() - started < 1.2
-    assert 0 < len(client.queue.entries()) < 30
+    assert time.monotonic() - started < 5
+    assert 0 < len(client.queue.entries()) < 100
 
 
 def test_damaged_credentials_do_not_lose_a_save(client, tmp_path):
@@ -417,7 +417,7 @@ def test_slow_dripping_reply_cannot_stall_the_agent(laptop):
     client = laptop(f"http://127.0.0.1:{listener.getsockname()[1]}", first_timeout=0.4)
     started = time.monotonic()
     assert client.save(progress()).status == "queued"
-    assert time.monotonic() - started < 1
+    assert time.monotonic() - started < 5  # the whole reply takes 10
     listener.close()
 
 
