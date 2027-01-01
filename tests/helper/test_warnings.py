@@ -292,7 +292,8 @@ def test_a_note_without_a_file_record_says_so(here):
 # --- Telling the server ---------------------------------------------------
 
 
-def until(check, seconds=5):
+def until(check, seconds=60):
+    """Patient, because the watcher waits 20 times as long as a check took."""
     end = time.monotonic() + seconds
     while not check():
         assert time.monotonic() < end, "waited too long"
