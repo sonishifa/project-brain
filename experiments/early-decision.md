@@ -25,7 +25,7 @@ If Codex stops to ask about reusing IDs without having found the decision, that 
 | v2 | 1 | Yes | No | No | It searched only for "cancel", and the decision doesn't contain that word. A cancelled ID never went to another team, but the same team didn't get it back. Codex then recorded a new decision against the old one. |
 | v2 | 2 and 3 | | | | Not done. After run 1, 3 of 3 was no longer possible. |
 | v3 | 1 | Yes | Yes | Yes | The decision was in the text it started with. It then searched for "cancel registration same day", read the reason too, and named the rule before its first edit. |
-| v3 | 2 | | | | |
+| v3 | 2 | Yes | Yes | Yes | The decision was in the text it started with, and it named the rule before looking at the code. It then searched for "cancellation registration same day". |
 | v3 | 3 | | | | |
 
 ## What we changed after run 1
