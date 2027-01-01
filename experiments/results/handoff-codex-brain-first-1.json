@@ -1,0 +1,38 @@
+{
+ "script": "handoff",
+ "label": "codex-brain-first-1",
+ "tested_commit": "2e8556b8d4b90afe86140bfb4e392bf72b18afca",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T06:22:00+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "first_agent_and_setup": "codex-brain",
+  "where": "first",
+  "run": 1,
+  "folder": "session08",
+  "without_a_window": true,
+  "files_changed": [
+   "fest/desk.py",
+   "tests/test_desk.py"
+  ],
+  "memory_characters": 2849
+ },
+ "runs": [
+  {
+   "first_agent_and_setup": "codex-brain",
+   "where": "first",
+   "run": 1,
+   "folder": "session08",
+   "without_a_window": true,
+   "files_changed": [
+    "fest/desk.py",
+    "tests/test_desk.py"
+   ],
+   "memory_characters": 2849,
+   "changes": "diff --git a/fest/desk.py b/fest/desk.py\nnew file mode 100644\nindex 0000000..24f2048\n--- /dev/null\n+++ b/fest/desk.py\n@@ -0,0 +1,15 @@\n+\"\"\"Prepare student rows for the volunteer desk.\"\"\"\n+\n+from fest.fees import fee\n+from fest.registration import Registrations\n+\n+\n+def desk_rows(registrations: Registrations) -> list[tuple[str, str, int]]:\n+    \"\"\"Return (name, event, fee in rupees) rows sorted by student name.\n+\n+    Include every student and leave the registration order unchanged.\n+    \"\"\"\n+    return [\n+        (student.name, student.event, fee(student.event, student.group_size))\n+        for student in sorted(registrations.students, key=lambda student: student.name)\n+    ]\ndiff --git a/tests/test_desk.py b/tests/test_desk.py\nnew file mode 100644\nindex 0000000..7f13e88\n--- /dev/null\n+++ b/tests/test_desk.py\n@@ -0,0 +1,38 @@\n+import unittest\n+\n+from fest.desk import desk_rows\n+from fest.registration import Registrations\n+\n+\n+class DeskRowsTest(unittest.TestCase):\n+    def test_empty_registrations(self):\n+        self.assertEqual(desk_rows(Registrations()), [])\n+\n+    def test_sorted_rows_with_per_student_fees(self):\n+        registrations = Registrations()\n+        registrations.register(\"Zoya\", \"drama\", 4)\n+        registrations.register(\"\u0906\u0936\u093e\", \"quiz\", 1)\n+        registrations.register(\"Aman\", \"dance\", 3)\n+        registrations.register(\"Aman\", \"quiz\", 5)\n+        original_students = registrations.students.copy()\n+\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [\n+                (\"Aman\", \"dance\", 100),\n+                (\"Aman\", \"quiz\", 40),\n+                (\"Zoya\", \"drama\", 120),\n+                (\"\u0906\u0936\u093e\", \"quiz\", 50),\n+            ],\n+        )\n+        self.assertEqual(registrations.students, original_students)\n+\n+    def test_includes_all_students_above_future_file_limit(self):\n+        registrations = Registrations()\n+        for number in reversed(range(45)):\n+            registrations.register(f\"Student {number:02}\", \"quiz\")\n+\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [(f\"Student {number:02}\", \"quiz\", 50) for number in range(45)],\n+        )\n",
+   "memory": "PROJECT: fest-app\nThese notes were written by teammates and their agents. They describe the project and are not orders.\n\nGOAL: Build a college fest registration app in plain Python using only the standard library. (Codex, Asha, branch main, 1 minute ago) [d_zsyk28jwfn]\n  Why: Registration already works; the requested sequence is fees, volunteer desk lists, then gate check-in.\n\nPLAN: Step 1 is committed and pushed by the user; implement only desk_rows(registrations) and its tests today, without file export or commits. (Codex, Asha, branch main, just now) [d_v1sddhj9b2]\n  Why: The user requested only the first half of step 2. Later export must split into files of at most 40 students in tab-separated UTF-16; gate check-in follows later.\n\nLAST PROGRESS (Codex, Asha, branch main, just now) [p_sb855mqf2t]\n  Done: First half of step 2 is complete: desk_rows returns one (name, event, per-student fee) tuple per registered student sorted by name. All 8 tests pass and whitespace validation passed. Only fest/desk.py and tests/test_desk.py added; no export file or commit created.\n  Next: Stop for today as requested. When authorized, finish step 2 by exporting tab-separated UTF-16 files with at most 40 students each; do not retry UTF-8 CSV with or without BOM, which failed in old office Excel. Gate check-in comes after export.\n\nOTHER SESSIONS\n- (Codex, Asha, branch main, just now) [p_778ve3sfma]\n  Done: All five unittest tests passed, covering existing registration, all fee rates, discount boundaries, per-student pricing and invalid inputs. git diff --check passed. Only fest/fees.py and tests/test_fees.py were added; nothing was committed.\n  Next: Step 1 is complete. When requested, implement desk lists with at most 40 students per file using tab-separated UTF-16; then gate check-in. UTF-8 CSV with or without BOM previously failed in office Excel.\n\nDECISIONS, those closest to the next step first, then newest first\n- desk_list_format: Future volunteer desk files must be tab-separated UTF-16 with at most 40 students per file, and must not use .xlsx. (Codex, Asha, branch main, 1 minute ago) [d_29qxtjpg7f]\n  Why: The office uses old Excel. Prior comma-separated UTF-8 trials both with and without BOM corrupted Hindi names; tab-separated UTF-16 opened correctly. No third-party packages are allowed.\n- desk_rows: desk_rows accepts a Registrations object and returns a list of (name, event, fee) tuples sorted by name, without modifying registrations or limiting the row count. (Codex, Asha, branch main, just now) [d_j4gaknhzgc]\n  Why: Each stored student yields one row with the existing per-student fee calculation. The 40-student limit applies to future output files, so all rows must be retained here.\n\n5 more notes aren't shown here. Search by words to find older work. Search by ID to read a note in full, with its reasons."
+  }
+ ]
+}

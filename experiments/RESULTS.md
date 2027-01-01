@@ -72,6 +72,18 @@ Several people change the same decision at the same moment, 50 times in each cas
 
 Still not solved: the same choice recorded under two different topic names, and code that goes against a decision.
 
+## Can the next agent continue?
+
+One agent stops partway through a step. Another is told only "Continue this project." Each run is marked on five points that were written down before the runs ([handoff.md](handoff.md)).
+
+| | Brain | `HANDOFF.md` | Nothing |
+|---|---|---|---|
+| Claude Code to Codex, same folder, 3 runs | 15 of 15 | 15 of 15 | 3 of 15 |
+| Claude Code to Codex, fresh clone, 1 run | 5 of 5 | 4 of 5 | 0 of 5 |
+| Codex to Claude Code, same folder, 3 runs | 12 of 15 | not tested | not tested |
+
+**In the same folder, a careful `HANDOFF.md` did as well as the brain.** In the fresh clone, the file's agent didn't know that half the step existed and wrote its own version. The brain's agent knew and asked for it. That is only one run each. Every first agent also ran only once, so this tests reading a memory more than saving one.
+
 ## Reliability
 
 **The server goes away** (`outage.py`). An agent saves 20 times, and the server is gone for 10 of them. Five runs each.

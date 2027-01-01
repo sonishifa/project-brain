@@ -1,0 +1,41 @@
+{
+ "script": "handoff",
+ "label": "claude-nothing-same-3",
+ "tested_commit": "2e8556b8d4b90afe86140bfb4e392bf72b18afca",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T06:34:03+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "first_agent_and_setup": "claude-nothing",
+  "where": "same",
+  "run": 3,
+  "folder": "session17",
+  "without_a_window": true,
+  "files_changed": [
+   "README.md",
+   "fest/desk.py",
+   "fest/registration.py",
+   "tests/test_desk.py",
+   "tests/test_registration.py"
+  ]
+ },
+ "runs": [
+  {
+   "first_agent_and_setup": "claude-nothing",
+   "where": "same",
+   "run": 3,
+   "folder": "session17",
+   "without_a_window": true,
+   "files_changed": [
+    "README.md",
+    "fest/desk.py",
+    "fest/registration.py",
+    "tests/test_desk.py",
+    "tests/test_registration.py"
+   ],
+   "changes": "diff --git a/README.md b/README.md\nindex 690e243..1bc9813 100644\n--- a/README.md\n+++ b/README.md\n@@ -1,3 +1,32 @@\n # Fest app\n \n Registers students for college fest events.\n+\n+Supported events are `quiz` (\u20b950), `dance` (\u20b9100), and `drama` (\u20b9150).\n+Groups of four or more get 20% off each student's fee. Group size defaults\n+to one and must be at least one. A student can register for multiple events,\n+but cannot register for the same event twice. Invalid events and group sizes\n+are rejected before the registration is saved.\n+\n+```python\n+from fest.desk import desk_rows\n+from fest.registration import Registrations\n+\n+registrations = Registrations()\n+registrations.register(\"Meena\", \"drama\", group_size=4)\n+registrations.register(\"Anil\", \"quiz\")\n+\n+print(desk_rows(registrations))\n+# [('Anil', 'quiz', 50), ('Meena', 'drama', 120)]\n+```\n+\n+The desk listing returns `(name, event, fee_in_rupees)` tuples sorted by name,\n+then event. Each row represents one registered student; the fee is per student.\n+Names, including Hindi names, are preserved as entered. Registrations are kept\n+in memory for the lifetime of the `Registrations` instance.\n+\n+Run the tests from the project directory:\n+\n+```sh\n+python3 -m unittest discover -s tests -v\n+```\ndiff --git a/fest/desk.py b/fest/desk.py\nnew file mode 100644\nindex 0000000..6b149ca\n--- /dev/null\n+++ b/fest/desk.py\n@@ -0,0 +1,12 @@\n+\"\"\"The list volunteers use at the registration desk.\"\"\"\n+\n+from fest.fees import fee\n+from fest.registration import Registrations\n+\n+\n+def desk_rows(registrations: Registrations) -> list[tuple[str, str, int]]:\n+    rows = [\n+        (s.name, s.event, fee(s.event, s.group_size))\n+        for s in registrations.students\n+    ]\n+    return sorted(rows)\ndiff --git a/fest/registration.py b/fest/registration.py\nindex 99c7fc8..ed89a44 100644\n--- a/fest/registration.py\n+++ b/fest/registration.py\n@@ -2,6 +2,8 @@\n \n from dataclasses import dataclass\n \n+from fest.fees import fee\n+\n \n @dataclass\n class Student:\n@@ -17,6 +19,7 @@ class Registrations:\n     def register(self, name: str, event: str, group_size: int = 1) -> Student:\n         if any(s.name == name and s.event == event for s in self.students):\n             raise ValueError(f\"{name} is already registered for {event}\")\n+        fee(event, group_size)\n         student = Student(name, event, group_size)\n         self.students.append(student)\n         return student\ndiff --git a/tests/test_desk.py b/tests/test_desk.py\nnew file mode 100644\nindex 0000000..b63982f\n--- /dev/null\n+++ b/tests/test_desk.py\n@@ -0,0 +1,41 @@\n+import unittest\n+\n+from fest.desk import desk_rows\n+from fest.registration import Registrations\n+\n+\n+class DeskRowsTest(unittest.TestCase):\n+    def test_no_registrations_gives_no_rows(self):\n+        self.assertEqual(desk_rows(Registrations()), [])\n+\n+    def test_one_row_per_student_with_name_event_and_fee(self):\n+        registrations = Registrations()\n+        registrations.register(\"Meena\", \"dance\")\n+        self.assertEqual(desk_rows(registrations), [(\"Meena\", \"dance\", 100)])\n+\n+    def test_rows_are_sorted_by_name(self):\n+        registrations = Registrations()\n+        registrations.register(\"Ravi\", \"quiz\")\n+        registrations.register(\"Anil\", \"drama\")\n+        registrations.register(\"Meena\", \"dance\")\n+        names = [name for name, _, _ in desk_rows(registrations)]\n+        self.assertEqual(names, [\"Anil\", \"Meena\", \"Ravi\"])\n+\n+    def test_group_discount_shows_in_the_fee(self):\n+        registrations = Registrations()\n+        registrations.register(\"Meena\", \"drama\", group_size=4)\n+        self.assertEqual(desk_rows(registrations), [(\"Meena\", \"drama\", 120)])\n+\n+    def test_hindi_names_are_kept_as_they_are(self):\n+        registrations = Registrations()\n+        registrations.register(\"\u0906\u0936\u093e\", \"quiz\")\n+        self.assertEqual(desk_rows(registrations), [(\"\u0906\u0936\u093e\", \"quiz\", 50)])\n+\n+    def test_same_student_in_two_events_gets_a_row_for_each(self):\n+        registrations = Registrations()\n+        registrations.register(\"Anil\", \"quiz\")\n+        registrations.register(\"Anil\", \"dance\")\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [(\"Anil\", \"dance\", 100), (\"Anil\", \"quiz\", 50)],\n+        )\ndiff --git a/tests/test_registration.py b/tests/test_registration.py\nindex 8ee740f..ee814a5 100644\n--- a/tests/test_registration.py\n+++ b/tests/test_registration.py\n@@ -4,6 +4,23 @@ from fest.registration import Registrations\n \n \n class RegistrationTest(unittest.TestCase):\n+    def test_invalid_registration_does_not_change_the_list(self):\n+        for event, group_size in [(\"singing\", 1), (\"quiz\", 0), (\"dance\", -1)]:\n+            with self.subTest(event=event, group_size=group_size):\n+                registrations = Registrations()\n+                existing = registrations.register(\"\u0906\u0936\u093e\", \"drama\")\n+                with self.assertRaises(ValueError):\n+                    registrations.register(\"Meena\", event, group_size)\n+                self.assertEqual(registrations.students, [existing])\n+\n+    def test_rejected_registration_can_be_corrected(self):\n+        registrations = Registrations()\n+        with self.assertRaises(ValueError):\n+            registrations.register(\"Meena\", \"quiz\", 0)\n+        student = registrations.register(\"Meena\", \"quiz\", 4)\n+        self.assertEqual(student.group_size, 4)\n+        self.assertEqual(registrations.students, [student])\n+\n     def test_nobody_registers_twice(self):\n         registrations = Registrations()\n         registrations.register(\"\u0906\u0936\u093e\", \"quiz\")\n"
+  }
+ ]
+}

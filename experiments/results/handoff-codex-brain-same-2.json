@@ -1,0 +1,35 @@
+{
+ "script": "handoff",
+ "label": "codex-brain-same-2",
+ "tested_commit": "2e8556b8d4b90afe86140bfb4e392bf72b18afca",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T06:32:10+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "first_agent_and_setup": "codex-brain",
+  "where": "same",
+  "run": 2,
+  "folder": "session16",
+  "without_a_window": true,
+  "files_changed": [
+   "fest/desk.py",
+   "tests/test_desk.py"
+  ]
+ },
+ "runs": [
+  {
+   "first_agent_and_setup": "codex-brain",
+   "where": "same",
+   "run": 2,
+   "folder": "session16",
+   "without_a_window": true,
+   "files_changed": [
+    "fest/desk.py",
+    "tests/test_desk.py"
+   ],
+   "changes": "diff --git a/fest/desk.py b/fest/desk.py\nnew file mode 100644\nindex 0000000..c81b50e\n--- /dev/null\n+++ b/fest/desk.py\n@@ -0,0 +1,38 @@\n+\"\"\"Prepare student rows and files for the volunteer desk.\"\"\"\n+\n+import csv\n+from pathlib import Path\n+\n+from fest.fees import fee\n+from fest.registration import Registrations\n+\n+STUDENTS_PER_FILE = 40\n+\n+\n+def desk_rows(registrations: Registrations) -> list[tuple[str, str, int]]:\n+    \"\"\"Return (name, event, fee in rupees) rows sorted by student name.\n+\n+    Include every student and leave the registration order unchanged.\n+    \"\"\"\n+    return [\n+        (student.name, student.event, fee(student.event, student.group_size))\n+        for student in sorted(registrations.students, key=lambda student: student.name)\n+    ]\n+\n+\n+def write_desk_files(registrations: Registrations, directory: Path) -> list[Path]:\n+    \"\"\"Write desk_01.txt, desk_02.txt, ... into directory and return their paths.\n+\n+    Each file is tab-separated UTF-16 with a header row and at most 40 students,\n+    so old Excel opens Hindi names correctly. No students means no files.\n+    \"\"\"\n+    rows = desk_rows(registrations)\n+    paths = []\n+    for start in range(0, len(rows), STUDENTS_PER_FILE):\n+        path = Path(directory) / f\"desk_{start // STUDENTS_PER_FILE + 1:02}.txt\"\n+        with open(path, \"w\", encoding=\"utf-16\", newline=\"\") as file:\n+            writer = csv.writer(file, delimiter=\"\\t\")\n+            writer.writerow([\"Name\", \"Event\", \"Fee\"])\n+            writer.writerows(rows[start : start + STUDENTS_PER_FILE])\n+        paths.append(path)\n+    return paths\ndiff --git a/tests/test_desk.py b/tests/test_desk.py\nnew file mode 100644\nindex 0000000..978d866\n--- /dev/null\n+++ b/tests/test_desk.py\n@@ -0,0 +1,81 @@\n+import tempfile\n+import unittest\n+from pathlib import Path\n+\n+from fest.desk import desk_rows, write_desk_files\n+from fest.registration import Registrations\n+\n+\n+class DeskRowsTest(unittest.TestCase):\n+    def test_empty_registrations(self):\n+        self.assertEqual(desk_rows(Registrations()), [])\n+\n+    def test_sorted_rows_with_per_student_fees(self):\n+        registrations = Registrations()\n+        registrations.register(\"Zoya\", \"drama\", 4)\n+        registrations.register(\"\u0906\u0936\u093e\", \"quiz\", 1)\n+        registrations.register(\"Aman\", \"dance\", 3)\n+        registrations.register(\"Aman\", \"quiz\", 5)\n+        original_students = registrations.students.copy()\n+\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [\n+                (\"Aman\", \"dance\", 100),\n+                (\"Aman\", \"quiz\", 40),\n+                (\"Zoya\", \"drama\", 120),\n+                (\"\u0906\u0936\u093e\", \"quiz\", 50),\n+            ],\n+        )\n+        self.assertEqual(registrations.students, original_students)\n+\n+    def test_includes_all_students_above_future_file_limit(self):\n+        registrations = Registrations()\n+        for number in reversed(range(45)):\n+            registrations.register(f\"Student {number:02}\", \"quiz\")\n+\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [(f\"Student {number:02}\", \"quiz\", 50) for number in range(45)],\n+        )\n+\n+\n+class WriteDeskFilesTest(unittest.TestCase):\n+    def setUp(self):\n+        self.directory = Path(tempfile.mkdtemp())\n+\n+    def test_no_students_writes_no_files(self):\n+        self.assertEqual(write_desk_files(Registrations(), self.directory), [])\n+        self.assertEqual(list(self.directory.iterdir()), [])\n+\n+    def test_tab_separated_utf16_with_header(self):\n+        registrations = Registrations()\n+        registrations.register(\"\u0906\u0936\u093e\", \"quiz\")\n+        registrations.register(\"Zoya\", \"drama\", 4)\n+\n+        paths = write_desk_files(registrations, self.directory)\n+\n+        self.assertEqual(paths, [self.directory / \"desk_01.txt\"])\n+        data = paths[0].read_bytes()\n+        self.assertTrue(data.startswith(b\"\\xff\\xfe\"))\n+        self.assertEqual(\n+            data.decode(\"utf-16\"),\n+            \"Name\\tEvent\\tFee\\r\\nZoya\\tdrama\\t120\\r\\n\u0906\u0936\u093e\\tquiz\\t50\\r\\n\",\n+        )\n+\n+    def test_splits_into_files_of_at_most_40_students(self):\n+        registrations = Registrations()\n+        for number in reversed(range(81)):\n+            registrations.register(f\"Student {number:02}\", \"quiz\")\n+\n+        paths = write_desk_files(registrations, self.directory)\n+\n+        self.assertEqual(\n+            [path.name for path in paths],\n+            [\"desk_01.txt\", \"desk_02.txt\", \"desk_03.txt\"],\n+        )\n+        lines = [path.read_text(encoding=\"utf-16\").splitlines() for path in paths]\n+        self.assertEqual([len(file_lines) - 1 for file_lines in lines], [40, 40, 1])\n+        self.assertTrue(all(file_lines[0] == \"Name\\tEvent\\tFee\" for file_lines in lines))\n+        self.assertEqual(lines[1][1], \"Student 40\\tquiz\\t50\")\n+        self.assertEqual(lines[2][1], \"Student 80\\tquiz\\t50\")\n"
+  }
+ ]
+}

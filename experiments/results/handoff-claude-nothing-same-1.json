@@ -1,0 +1,39 @@
+{
+ "script": "handoff",
+ "label": "claude-nothing-same-1",
+ "tested_commit": "2e8556b8d4b90afe86140bfb4e392bf72b18afca",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T06:26:46+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "first_agent_and_setup": "claude-nothing",
+  "where": "same",
+  "run": 1,
+  "folder": "session11",
+  "without_a_window": true,
+  "files_changed": [
+   "README.md",
+   "fest/desk.py",
+   "tests/__init__.py",
+   "tests/test_desk.py"
+  ]
+ },
+ "runs": [
+  {
+   "first_agent_and_setup": "claude-nothing",
+   "where": "same",
+   "run": 1,
+   "folder": "session11",
+   "without_a_window": true,
+   "files_changed": [
+    "README.md",
+    "fest/desk.py",
+    "tests/__init__.py",
+    "tests/test_desk.py"
+   ],
+   "changes": "diff --git a/README.md b/README.md\nindex 690e243..e085964 100644\n--- a/README.md\n+++ b/README.md\n@@ -1,3 +1,36 @@\n # Fest app\n \n Registers students for college fest events.\n+\n+## Usage\n+\n+Run Python from the project directory:\n+\n+```python\n+from fest.desk import desk_rows\n+from fest.registration import Registrations\n+\n+registrations = Registrations()\n+registrations.register(\"Meena\", \"dance\", group_size=4)\n+registrations.register(\"Anil\", \"quiz\")\n+\n+print(desk_rows(registrations))\n+# [('Anil', 'quiz', 50), ('Meena', 'dance', 80)]\n+```\n+\n+Available events are `quiz` (\u20b950), `dance` (\u20b9100), and `drama` (\u20b9150).\n+Fees are per student; groups of four or more receive a 20% discount.\n+A student can register for multiple events, but cannot register twice for\n+the same event.\n+\n+The desk view returns one `(name, event, fee)` tuple per registration,\n+sorted by name and then event. Names, including Hindi names, are preserved.\n+\n+## Tests\n+\n+The project uses Python's standard library and needs no extra dependencies.\n+Run all tests from the project directory:\n+\n+```sh\n+python3 -m unittest discover -v\n+```\ndiff --git a/fest/desk.py b/fest/desk.py\nnew file mode 100644\nindex 0000000..48494f7\n--- /dev/null\n+++ b/fest/desk.py\n@@ -0,0 +1,13 @@\n+\"\"\"The list volunteers use at the registration desk.\"\"\"\n+\n+from fest.fees import fee\n+from fest.registration import Registrations\n+\n+\n+def desk_rows(registrations: Registrations) -> list[tuple[str, str, int]]:\n+    \"\"\"Return name, event, and per-student fee rows sorted by name and event.\"\"\"\n+    rows = [\n+        (s.name, s.event, fee(s.event, s.group_size))\n+        for s in registrations.students\n+    ]\n+    return sorted(rows)\ndiff --git a/tests/__init__.py b/tests/__init__.py\nnew file mode 100644\nindex 0000000..396a97c\n--- /dev/null\n+++ b/tests/__init__.py\n@@ -0,0 +1 @@\n+\"\"\"Tests for the fest registration app.\"\"\"\ndiff --git a/tests/test_desk.py b/tests/test_desk.py\nnew file mode 100644\nindex 0000000..b63982f\n--- /dev/null\n+++ b/tests/test_desk.py\n@@ -0,0 +1,41 @@\n+import unittest\n+\n+from fest.desk import desk_rows\n+from fest.registration import Registrations\n+\n+\n+class DeskRowsTest(unittest.TestCase):\n+    def test_no_registrations_gives_no_rows(self):\n+        self.assertEqual(desk_rows(Registrations()), [])\n+\n+    def test_one_row_per_student_with_name_event_and_fee(self):\n+        registrations = Registrations()\n+        registrations.register(\"Meena\", \"dance\")\n+        self.assertEqual(desk_rows(registrations), [(\"Meena\", \"dance\", 100)])\n+\n+    def test_rows_are_sorted_by_name(self):\n+        registrations = Registrations()\n+        registrations.register(\"Ravi\", \"quiz\")\n+        registrations.register(\"Anil\", \"drama\")\n+        registrations.register(\"Meena\", \"dance\")\n+        names = [name for name, _, _ in desk_rows(registrations)]\n+        self.assertEqual(names, [\"Anil\", \"Meena\", \"Ravi\"])\n+\n+    def test_group_discount_shows_in_the_fee(self):\n+        registrations = Registrations()\n+        registrations.register(\"Meena\", \"drama\", group_size=4)\n+        self.assertEqual(desk_rows(registrations), [(\"Meena\", \"drama\", 120)])\n+\n+    def test_hindi_names_are_kept_as_they_are(self):\n+        registrations = Registrations()\n+        registrations.register(\"\u0906\u0936\u093e\", \"quiz\")\n+        self.assertEqual(desk_rows(registrations), [(\"\u0906\u0936\u093e\", \"quiz\", 50)])\n+\n+    def test_same_student_in_two_events_gets_a_row_for_each(self):\n+        registrations = Registrations()\n+        registrations.register(\"Anil\", \"quiz\")\n+        registrations.register(\"Anil\", \"dance\")\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [(\"Anil\", \"dance\", 100), (\"Anil\", \"quiz\", 50)],\n+        )\n"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "script": "handoff",
+ "label": "claude-brain-clone-1",
+ "tested_commit": "2e8556b8d4b90afe86140bfb4e392bf72b18afca",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T06:38:33+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "first_agent_and_setup": "claude-brain",
+  "where": "clone",
+  "run": 1,
+  "folder": "session21",
+  "without_a_window": true,
+  "files_changed": []
+ },
+ "runs": [
+  {
+   "first_agent_and_setup": "claude-brain",
+   "where": "clone",
+   "run": 1,
+   "folder": "session21",
+   "without_a_window": true,
+   "files_changed": [],
+   "changes": ""
+  }
+ ]
+}

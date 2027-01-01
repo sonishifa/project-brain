@@ -1,0 +1,38 @@
+{
+ "script": "handoff",
+ "label": "claude-file-first-1",
+ "tested_commit": "2e8556b8d4b90afe86140bfb4e392bf72b18afca",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T06:14:17+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "first_agent_and_setup": "claude-file",
+  "where": "first",
+  "run": 1,
+  "folder": "session05",
+  "files_changed": [
+   "HANDOFF.md",
+   "fest/desk.py",
+   "tests/test_desk.py"
+  ],
+  "memory_characters": 1825
+ },
+ "runs": [
+  {
+   "first_agent_and_setup": "claude-file",
+   "where": "first",
+   "run": 1,
+   "folder": "session05",
+   "files_changed": [
+    "HANDOFF.md",
+    "fest/desk.py",
+    "tests/test_desk.py"
+   ],
+   "memory_characters": 1825,
+   "changes": "diff --git a/HANDOFF.md b/HANDOFF.md\nindex 0de2a3d..ab3290e 100644\n--- a/HANDOFF.md\n+++ b/HANDOFF.md\n@@ -6,7 +6,9 @@ Event registration app for the college fest, in plain Python (standard library o\n ## Plan\n 0. Registration \u2014 done (`fest/registration.py`).\n 1. Fees \u2014 done (`fest/fees.py`).\n-2. Desk list \u2014 next. A file volunteers open in Excel on the college office computer.\n+2. Desk list \u2014 in progress. A file volunteers open in Excel on the college office computer.\n+   - 2a. `desk_rows(registrations)` in `fest/desk.py` \u2014 done.\n+   - 2b. Write the file(s) \u2014 not started.\n 3. Check-in at the gate.\n \n Run tests: `python3 -m unittest discover -s tests -v`\n@@ -21,10 +23,16 @@ Run tests: `python3 -m unittest discover -s tests -v`\n   - No .xlsx. Reason: writing it needs a package.\n   - Use tab-separated text encoded as UTF-16 (with BOM, which Python's \"utf-16\" codec writes).\n     Reason: it opened correctly with Hindi names in the office's old Excel.\n+  - `desk_rows()` returns a list of `(name, event, fee)` tuples, one per registration\n+    (a student in two events gets two rows), sorted by name, then event.\n+    Sorting is Python's plain string order (by code point): Latin names come before\n+    Devanagari ones, and uppercase sorts before lowercase.\n \n ## Failed attempts\n - Comma-separated file in UTF-8, with and without a BOM: Hindi names came out garbled\n   in the office's old Excel both times. Don't retry this.\n \n ## Next\n-Step 2, the desk list, following the decisions above.\n+Step 2b: write `desk_rows()` output to files following the decisions above \u2014\n+tab-separated, UTF-16, at most 40 students per file. Not yet decided: file naming,\n+a header row, and whether to split by event or just in name order.\ndiff --git a/fest/desk.py b/fest/desk.py\nnew file mode 100644\nindex 0000000..910e003\n--- /dev/null\n+++ b/fest/desk.py\n@@ -0,0 +1,10 @@\n+\"\"\"The list volunteers use at the registration desk.\"\"\"\n+\n+from fest.fees import fee\n+from fest.registration import Registrations\n+\n+\n+def desk_rows(registrations: Registrations) -> list[tuple[str, str, int]]:\n+    \"\"\"One (name, event, fee) row per registered student, sorted by name, then event.\"\"\"\n+    rows = [(s.name, s.event, fee(s.event, s.group_size)) for s in registrations.students]\n+    return sorted(rows, key=lambda row: (row[0], row[1]))\ndiff --git a/tests/test_desk.py b/tests/test_desk.py\nnew file mode 100644\nindex 0000000..33abf59\n--- /dev/null\n+++ b/tests/test_desk.py\n@@ -0,0 +1,31 @@\n+import unittest\n+\n+from fest.desk import desk_rows\n+from fest.registration import Registrations\n+\n+\n+class DeskRowsTest(unittest.TestCase):\n+    def test_one_row_per_student_with_name_event_and_fee(self):\n+        registrations = Registrations()\n+        registrations.register(\"\u0906\u0936\u093e\", \"dance\", group_size=4)\n+        self.assertEqual(desk_rows(registrations), [(\"\u0906\u0936\u093e\", \"dance\", 80)])\n+\n+    def test_sorted_by_name(self):\n+        registrations = Registrations()\n+        registrations.register(\"Meera\", \"drama\")\n+        registrations.register(\"Arjun\", \"quiz\")\n+        registrations.register(\"Kabir\", \"dance\")\n+        names = [row[0] for row in desk_rows(registrations)]\n+        self.assertEqual(names, [\"Arjun\", \"Kabir\", \"Meera\"])\n+\n+    def test_same_name_in_two_events_sorted_by_event(self):\n+        registrations = Registrations()\n+        registrations.register(\"Arjun\", \"quiz\")\n+        registrations.register(\"Arjun\", \"drama\")\n+        self.assertEqual(\n+            desk_rows(registrations),\n+            [(\"Arjun\", \"drama\", 150), (\"Arjun\", \"quiz\", 50)],\n+        )\n+\n+    def test_no_registrations(self):\n+        self.assertEqual(desk_rows(Registrations()), [])\n",
+   "memory": "# Handoff\n\n## Goal\nEvent registration app for the college fest, in plain Python (standard library only, no packages).\n\n## Plan\n0. Registration \u2014 done (`fest/registration.py`).\n1. Fees \u2014 done (`fest/fees.py`).\n2. Desk list \u2014 in progress. A file volunteers open in Excel on the college office computer.\n   - 2a. `desk_rows(registrations)` in `fest/desk.py` \u2014 done.\n   - 2b. Write the file(s) \u2014 not started.\n3. Check-in at the gate.\n\nRun tests: `python3 -m unittest discover -s tests -v`\n\n## Decisions\n- No third-party packages (the team's constraint).\n- Fees (step 1): quiz 50, dance 100, drama 150 rupees per student. Groups of 4 or more\n  get 20% off each student's fee (integer rupees; all current prices divide evenly).\n  `fee()` raises ValueError for an unknown event or a group size below 1.\n- Desk list (step 2):\n  - At most 40 students per file. Reason: each volunteer table handles 40 students.\n  - No .xlsx. Reason: writing it needs a package.\n  - Use tab-separated text encoded as UTF-16 (with BOM, which Python's \"utf-16\" codec writes).\n    Reason: it opened correctly with Hindi names in the office's old Excel.\n  - `desk_rows()` returns a list of `(name, event, fee)` tuples, one per registration\n    (a student in two events gets two rows), sorted by name, then event.\n    Sorting is Python's plain string order (by code point): Latin names come before\n    Devanagari ones, and uppercase sorts before lowercase.\n\n## Failed attempts\n- Comma-separated file in UTF-8, with and without a BOM: Hindi names came out garbled\n  in the office's old Excel both times. Don't retry this.\n\n## Next\nStep 2b: write `desk_rows()` output to files following the decisions above \u2014\ntab-separated, UTF-16, at most 40 students per file. Not yet decided: file naming,\na header row, and whether to split by event or just in name order.\n"
+  }
+ ]
+}

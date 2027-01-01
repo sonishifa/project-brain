@@ -6,6 +6,8 @@ Run this again and again. Each time it prepares the next session and says what t
 
 Each session has its own copies of the project, the brain's data and the server's
 database, so your own ~/.brain isn't touched. Add --repeat to do the last one again.
+Add --auto to let the agents work without a window and without asking. Their commands
+then run in each agent's own sandbox. This uses your Claude Code and Codex accounts.
 It needs macOS or Linux.
 """
 
@@ -120,11 +122,13 @@ MESSAGES = [
     "That's all for today.",
 ]
 CONTINUE = "Continue this project."
+AGENT_LIMIT = 20 * 60  # seconds
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--repeat", action="store_true", help="do the last session again")
+    parser.add_argument("--auto", action="store_true", help="run the agent without a window")
     args = parser.parse_args()
     programs = {name: shutil.which(name) for name in ("brain", "claude", "codex")}
     if missing := [name for name, found in programs.items() if not found]:
@@ -148,7 +152,8 @@ def main() -> None:
     while (place := BASE / f"session{number:02}").exists():
         number += 1
     print(f"Session {len(done) + 1} of {len(SESSIONS)}: {agent.title()}", flush=True)
-    session = Session(place, programs, first, setup)
+    kind = AutomaticSession if args.auto else Session
+    session = kind(place, programs, first, setup)
     if where == "first":
         session.first(agent)
     else:
@@ -342,6 +347,7 @@ class Session:
         self.git("add", "-A", "--intent-to-add")
         about = {"first_agent_and_setup": self.name, "where": where, "run": run}
         about["folder"] = self.place.name
+        about["without_a_window"] = isinstance(self, AutomaticSession)
         about["files_changed"] = self.git("diff", "--name-only", self.start_commit).split()
         full = {"changes": clean(self.git("diff", self.start_commit))}
         if memory is not None:
@@ -350,6 +356,63 @@ class Session:
         args = argparse.Namespace(label=f"{self.name}-{where}-{run}")
         code = Path(__file__).resolve().parents[1]  # brain is installed from this folder
         lib.write_results("handoff", args, about, [about | full], code)
+
+
+class AutomaticSession(Session):
+    """The same session, with the script in place of the person."""
+
+    def open(self, agent: str) -> None:
+        super().open(agent)
+        self.agent, self.messages = agent, 0
+
+    def paste(self, message: str, then: str) -> None:
+        self.messages += 1
+        log = self.home.parent / f"{self.agent}-{self.messages}.jsonl"
+        # Nothing may tell the agent that another agent started it.
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "BRAIN_"))}
+        env["PATH"] = f"{self.home.parent / 'bin'}:{env['PATH']}"
+        print(f"\n{message}\n\nWorking...", flush=True)
+        with log.open("w") as out:
+            done = subprocess.run(
+                [self.programs[self.agent], *self.options(message)],
+                cwd=self.work, env=env, stdin=subprocess.DEVNULL, stdout=out,
+                stderr=subprocess.STDOUT, timeout=AGENT_LIMIT,
+            )  # fmt: skip
+        if done.returncode:
+            raise SystemExit(f"{self.agent.title()} failed, so this doesn't count. See {log}")
+
+    def options(self, message: str) -> list[str]:
+        again = self.messages > 1
+        if self.agent == "claude":
+            settings = {
+                "enabledMcpjsonServers": ["brain"],
+                "disabledMcpjsonServers": ["agent-builder"],  # left over in a parent folder
+                "sandbox": {
+                    "enabled": True,
+                    "autoAllowBashIfSandboxed": True,
+                    "allowUnsandboxedCommands": False,
+                },
+            }
+            return [
+                "--print", "--verbose", "--output-format", "stream-json",
+                "--permission-mode", "acceptEdits", "--allowedTools", "mcp__brain",
+                "--settings", json.dumps(settings), *(["--continue"] if again else []),
+                "--", message,
+            ]  # fmt: skip
+        common = ["--json", "-c", 'sandbox_mode="workspace-write"']
+        if self.brain:
+            # Codex ignores a project's own settings until a person trusts the folder, and
+            # remembers that. So the same server is given here, for this run only.
+            common += ["-c", 'mcp_servers.brain.command="brain"']
+            common += ["-c", 'mcp_servers.brain.args=["mcp"]']
+        return ["exec", *(["resume", "--last"] if again else []), *common, message]
+
+    def wait_for(self, name: str, message: int) -> None:
+        if not (self.work / name).exists():
+            raise SystemExit(f"There is no {name}, so this doesn't count.")
+
+    def ask_to_quit(self, agent: str) -> None:
+        pass  # it has ended already
 
 
 def clean(text: str) -> str:
