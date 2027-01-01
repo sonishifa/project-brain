@@ -21,7 +21,14 @@ The server makes a copy each day it runs, in `backups/` beside the database, and
 brain backup my-copy.db
 ```
 
-On a host, download the newest file from `/data/backups` with the host's own tools. A backup contains every note, so keep it private.
+On a host, download the newest file from `/data/backups` with the host's own tools. With Railway's command-line tool, after `railway link` and adding an SSH key with `railway ssh keys add`:
+
+```bash
+railway volume files list /backups
+railway volume files download /backups/<file> my-copy.db
+```
+
+A backup contains every note, so keep it private.
 
 ## Restore
 

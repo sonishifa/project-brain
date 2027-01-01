@@ -102,6 +102,8 @@ One agent stops partway through a step. Another is told only "Continue this proj
 | Failed saves | 49 of 1,200 | 0 of 1,200 |
 | Longest wait | 5.24 s | 0.73 s |
 
+**Restoring a hosted backup** (checked by hand, once). A daily backup from the hosted server was restored on a Mac. Both notes in it matched the hosted server's exactly. That is a very small database, so it shows that the steps work, not how long a large one takes.
+
 **Many agents** (`load.py`). We expected the database to become a problem. It didn't. With 4,000 busy agents sending about 1,000 requests a second for 10 seconds, no request failed and 95% took 0.002 s or less. The test stopped there without finding the limit. It doesn't show how a small hosted server or a slow network would do.
 
 ## Mistakes in our own tests
