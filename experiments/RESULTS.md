@@ -1,6 +1,6 @@
-# Results: version 1 and version 2
+# Results: versions 1, 2 and 3
 
-Version 1 is the tag `v1.0.0`. Version 2 is commit `a1aa967`. Every number comes from a file in [results/](results), which also records the machine and the exact commit. All tests ran on one Mac with 10 cores, with the server on the same computer, so a hosted server will be slower.
+Version 1 is the tag `v1.0.0`. Version 2 is commit `a1aa967`. Version 3 is commit `dfd62b7`, and it only changes which old decisions are shown. Every number comes from a file in [results/](results), which also records the machine and the exact commit. All tests ran on one Mac with 10 cores, with the server on the same computer, so a hosted server will be slower.
 
 ## 1. The memory outgrows the agent
 
@@ -18,6 +18,21 @@ At 10,000 notes, version 1 sends about 375,000 tokens and version 2 about 2,200.
 
 - Small projects take longer to read, because version 2 also asks Git which files have changed.
 - At 10,000 notes, the oldest decision is no longer in the text, not even by name. An agent has to search for it.
+
+**Old decisions, version 3**
+
+In a live run with version 2, Codex searched only for "cancel", missed the oldest decision and broke it ([early-decision.md](early-decision.md)). Version 3 puts up to five decisions that share words with the next step before the others, whatever their age.
+
+Twelve old decisions were hidden under 500 newer ones, each with a next step that touches it (`related.py`). The pairs were written before the feature.
+
+| Old decisions the agent starts with | v2 | v3 |
+|---|---|---|
+| The next step is worded like the decision | 0 of 9 | 7 of 9 |
+| No words in common, such as "login" and "password" | 0 of 3 | 0 of 3 |
+
+The two misses were about exports and emails. Dozens of newer decisions used those words too. An agent still has to search in such cases.
+
+Version 3 is about as fast: 0.083, 0.084 and 0.099 s for 10, 1,000 and 10,000 notes. In that test it also shows the oldest decision at 10,000 notes, but only by luck: the next step and the decision have nothing in common but the word "the". We don't count it as proof.
 
 ## 2. Work is lost when an agent stops
 

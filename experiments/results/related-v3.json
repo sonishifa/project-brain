@@ -1,0 +1,76 @@
+{
+ "script": "related",
+ "label": "v3",
+ "tested_commit": "dfd62b72557bd44d9e7b58d7189df32423838479",
+ "uncommitted_changes": false,
+ "date": "2027-01-01T05:01:52+00:00",
+ "python": "3.13.12",
+ "machine": "Darwin arm64, 10 cores",
+ "seed": 2026,
+ "summary": {
+  "decisions_shown": "7 of 9",
+  "decisions_shown_without_shared_words": "0 of 3"
+ },
+ "runs": [
+  {
+   "next_step": "Add a page where students upload their college ID card.",
+   "decision": "Uploaded files may not be larger than 2 MB, because the free host has little space.",
+   "shown_whole": true
+  },
+  {
+   "next_step": "Write the refund button for the payment page.",
+   "decision": "Refunds are approved by the treasurer, except when an event is cancelled.",
+   "shown_whole": true
+  },
+  {
+   "next_step": "Export the list of participants for the quiz.",
+   "decision": "Exports never include phone numbers.",
+   "shown_whole": false
+  },
+  {
+   "next_step": "Send a reminder email the day before each event.",
+   "decision": "Emails go out between 9 in the morning and 8 in the evening only.",
+   "shown_whole": false
+  },
+  {
+   "next_step": "Show how many seats are left on the event page.",
+   "decision": "Keep five seats of every event for walk-in guests, and don't show them online.",
+   "shown_whole": true
+  },
+  {
+   "next_step": "Let an organiser change the time of an event.",
+   "decision": "After registration opens, only the head organiser may move an event.",
+   "shown_whole": true
+  },
+  {
+   "next_step": "Add a waitlist for events that are full.",
+   "decision": "The waitlist is first come, first served, but hostel students go last for late events.",
+   "shown_whole": true
+  },
+  {
+   "next_step": "Create certificates as PDF files.",
+   "decision": "Certificates use the name on the college record, not the one typed in the form.",
+   "shown_whole": true
+  },
+  {
+   "next_step": "Add a search box to the admin page.",
+   "decision": "The admin page must work without JavaScript on the old lab computers.",
+   "shown_whole": true
+  },
+  {
+   "next_step": "Store login sessions.",
+   "decision": "Nobody signs in with a password. Use the college's Google accounts.",
+   "shown_whole": false
+  },
+  {
+   "next_step": "Make a leaderboard for the coding contest.",
+   "decision": "Never display marks of individual students in public.",
+   "shown_whole": false
+  },
+  {
+   "next_step": "Speed up the home page.",
+   "decision": "Images are served by the college CDN and must not be bundled.",
+   "shown_whole": false
+  }
+ ]
+}

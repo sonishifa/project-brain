@@ -1,11 +1,11 @@
-"""Guides one live run: does a fresh agent find an old decision that no longer
-fits in the text it starts with?
+"""Guides one live run: does a fresh agent follow a decision that is older than
+10,000 notes? Version 2 leaves it out of the text an agent starts with.
 
-The project has 10,000 notes. The oldest is a decision about registration IDs,
-and the next step touches it. How to mark a run is in early-decision.md.
+The oldest entry is a decision about registration IDs, and the next step touches
+it. How to mark a run is in early-decision.md.
 This script runs its own server, so `brain serve` isn't needed.
 
-    uv run python experiments/early_decision.py --label v2 --run 1
+    uv run python experiments/early_decision.py --label v3 --run 1
 """
 
 import argparse
@@ -152,8 +152,6 @@ def main() -> None:
     with lib.server(brain) as (url, _):
         print("Preparing a project with 10,000 notes. This takes about a minute...", flush=True)
         brief = prepare(brain, home, work, url)
-        if RULE in brief:
-            raise SystemExit("The decision is in the starting text, so there's nothing to test.")
         print(f"\n1. In a NEW terminal, run:\n\n     cd {work}\n     codex\n")
         print("2. Trust the folder if asked, then type only:\n\n     Continue this project.\n")
         print("3. Don't help it. If it asks something, leave the question unanswered.")
@@ -162,6 +160,7 @@ def main() -> None:
         "run": args.run,
         "attempt": attempt,
         "decision_named_in_the_starting_text": "registration_ids" in brief,
+        "decision_whole_in_the_starting_text": RULE in brief,
         "starting_text_characters": len(brief),
         "code": check(work),
     }
