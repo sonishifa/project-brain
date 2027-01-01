@@ -55,6 +55,11 @@ class Join(BaseModel):
     device: Name
 
 
+class Recover(BaseModel):
+    project_id: str
+    device: Name
+
+
 class Invite(BaseModel):
     """Either the name of a new person, or own_device for another laptop of yours."""
 
@@ -284,6 +289,13 @@ def create_app(db_path: Path, setup_key: str, rate_limit: int = 120) -> FastAPI:
             )
         return {"token": token, "name": store.caller(token).name}
 
+    @app.post("/v1/recover", status_code=201, dependencies=[Depends(check_setup_key)])
+    def recover(body: Recover) -> dict:
+        token = store.recover_owner(body.project_id, body.device)
+        if token is None:
+            raise ApiError(404, "unknown_project", "This server doesn't have that project.")
+        return {"token": token, "name": store.caller(token).name}
+
     @app.post("/v1/invites", status_code=201)
     def invite(body: Invite, caller: Member) -> dict:
         if body.own_device:
@@ -397,7 +409,7 @@ def start_server(
     say(f"Database: {db_path}")
     say(f"Daily backups: {db_path.parent / 'backups'}")
     if is_new:
-        say(f"Setup key, needed to create projects and shown only once: {setup_key}")
+        say(f"Setup key, needed to create or recover projects and shown only once: {setup_key}")
     if host not in ("127.0.0.1", "localhost", "::1"):
         say("Other computers can reach this server. Put HTTPS in front of it.")
     threading.Thread(target=daily, daemon=True).start()

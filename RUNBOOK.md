@@ -56,9 +56,21 @@ To go back to an older version, also restore that copy. An older server refuses 
 
 The owner's last laptop can't be removed, because nobody could then manage the project. That is why owners should connect a second one early.
 
+**The owner has lost every laptop.** Install Project Brain on a new one, then run this in a copy of the project:
+
+```bash
+brain recover
+```
+
+It asks for the server's setup key. All the owner's old laptops lose access, and invites the owner sent that weren't used stop working. Notes and teammates stay as they are. The server must be upgraded first if it doesn't know this command.
+
+This needs the setup key, so keep a copy somewhere other than the owner's laptop, such as a password manager.
+
 ## The setup key leaked
 
-It lets someone create new projects on your server, but not read existing ones. Set a new `BRAIN_SETUP_KEY` and restart. On your own computer, delete the file ending in `.setup-key` and restart; a new one is made.
+**Change it at once.** It lets someone create projects on your server. If they also have a project's ID, which is in its `.brain/project.json`, they can take over that project and read its notes. Set a new `BRAIN_SETUP_KEY` and restart. On your own computer, delete the file ending in `.setup-key` and restart; a new one is made.
+
+If an owner suddenly loses access, someone may have used the key. Change it first, then run `brain recover` to take the project back.
 
 ## Common problems
 

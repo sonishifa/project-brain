@@ -241,6 +241,22 @@ class Store:
                 db.execute("DELETE FROM invites WHERE created_by = ?", (member["id"],))
             return bool(ending)
 
+    def recover_owner(self, project_id: str, device: str) -> str | None:
+        """Give the owner a new laptop and end all their old ones. Returns its token."""
+        with self._write() as db:
+            owner = db.execute(
+                "SELECT id FROM members WHERE project_id = ? AND role = 'owner'", (project_id,)
+            ).fetchone()
+            if owner is None:
+                return None
+            db.execute(
+                "UPDATE devices SET revoked_at = ? WHERE member_id = ? AND revoked_at IS NULL",
+                (to_text(self._now()), owner["id"]),
+            )
+            # Whoever has the lost laptop may have made these.
+            db.execute("DELETE FROM invites WHERE created_by = ?", (owner["id"],))
+            return self._add_device(db, owner["id"], device)
+
     def _add_member(
         self, db: sqlite3.Connection, member_id: str, project_id: str, name: str, role: str
     ) -> None:

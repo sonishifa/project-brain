@@ -330,6 +330,25 @@ def test_one_device_can_be_revoked_alone(store, owner):
         store.revoke(owner.project_id, "Asha")
 
 
+def test_recovery_moves_the_owner_to_a_new_laptop(store, owner):
+    second = store.redeem_invite(owner.project_id, store.create_device_invite(owner), "desktop")
+    ravi = store.redeem_invite(owner.project_id, store.create_invite(owner, "Ravi"), "pc")
+    other_id, other = store.create_project("other", owner="Asha", device="laptop")
+    unused = [store.create_device_invite(owner), store.create_invite(owner, "Mina")]
+    kept = store.create_invite(store.caller(ravi), "Meera")
+
+    new = store.caller(store.recover_owner(owner.project_id, "new laptop"))
+
+    assert (new.member_id, new.role) == (owner.member_id, "owner")
+    assert store.caller(second) is None  # whoever has an old laptop is out
+    for code in unused:
+        assert store.redeem_invite(owner.project_id, code, "pc2") is None
+    assert store.caller(ravi) and store.caller(other)  # nobody else is affected
+    assert store.redeem_invite(owner.project_id, kept, "pc3")
+    assert store.revoke(owner.project_id, "Ravi") is True
+    assert store.recover_owner("nosuchproject", "pc") is None
+
+
 def test_raw_tokens_are_not_stored(store, db_path):
     project_id, token = store.create_project("p", owner="Asha", device="laptop")
     code = store.create_invite(store.caller(token), "Ravi")

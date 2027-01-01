@@ -34,7 +34,11 @@ def main() -> None:
     init.add_argument("--antigravity", action="store_true", help="also set up Antigravity")
     join = commands.add_parser("join", help="connect this laptop with an invite")
     join.add_argument("invite")
-    for command in (init, join):
+    recover = commands.add_parser(
+        "recover", help="make this the owner's laptop after losing the old one"
+    )
+    recover.add_argument("--setup-key", help="the server's setup key (asked for if missing)")
+    for command in (init, join, recover):
         command.add_argument("--device-name", help="a name for this laptop (default: its own)")
     invite = commands.add_parser("invite", help="invite a teammate, or your own second laptop")
     who = invite.add_mutually_exclusive_group(required=True)

@@ -187,6 +187,47 @@ def test_second_laptop_of_the_same_person(asha, person):
     assert "Asha" in laptop.brain("join", invite(asha, "--device"))
 
 
+@pytest.fixture
+def new_laptop(asha, person):
+    laptop = person("Asha2")
+    shutil.copytree(asha.project, laptop.project, dirs_exist_ok=True)
+    return laptop
+
+
+def test_owner_recovers_after_losing_their_only_laptop(asha, ravi, new_laptop, brain):
+    note = asha.save(done="zebrakey", next="y")
+    output = new_laptop.brain("recover", "--setup-key", brain.setup_key)
+    assert "Asha" in output and "ended" in output
+    new_laptop.brain("redact", note.id)
+    new_laptop.brain("revoke", "Ravi")
+    assert "revoked" in asha.brain("invite", "Friend", fails=True)
+
+
+def test_recover_with_a_wrong_key_changes_nothing(asha, new_laptop):
+    assert "setup key" in new_laptop.brain("recover", "--setup-key", "wrong", fails=True)
+    assert get_token(find_project(new_laptop.project)[1]) is None
+    asha.brain("invite", "Friend")
+
+
+def test_recover_leaves_a_connected_laptop_alone(asha, ravi, brain):
+    """Otherwise a teammate's laptop would start saving notes as the owner."""
+    for who in (asha, ravi):
+        error = who.brain("recover", "--setup-key", brain.setup_key, fails=True)
+        assert "already connected" in error
+    asha.brain("invite", "Friend")
+
+
+def test_recover_says_when_the_server_is_too_old(new_laptop, monkeypatch):
+    from project_brain.helper.client import Refused
+    from project_brain.setup import commands
+
+    def old_server(*_):
+        raise Refused("not_found", "There is nothing at this address.", 404)
+
+    monkeypatch.setattr(commands, "call", old_server)
+    assert "upgrade" in new_laptop.brain("recover", "--setup-key", "x" * 16, fails=True).lower()
+
+
 def test_revoked_person_loses_access_and_can_be_told(asha, ravi):
     asha.brain("revoke", "Ravi")
     assert "revoked" in ravi.brain("invite", "Friend", fails=True)

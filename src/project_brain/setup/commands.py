@@ -35,6 +35,12 @@ NOT_A_PROJECT = (
     "If it is missing after cloning, ask the owner to commit and push it."
 )
 
+WRONG_KEY = (
+    "The server refused this setup key. brain serve prints which database it is using. The right "
+    "key is in the file beside it that ends in .setup-key; pass it with --setup-key. On a host, it "
+    f"is the {SETUP_KEY_VARIABLE} variable."
+)
+
 
 class CommandError(Exception):
     """Shown to the person as it is."""
@@ -71,7 +77,7 @@ def init(
     except ValueError as e:
         raise CommandError(str(e)) from None
     read_tokens()  # stop now if the token couldn't be saved later
-    key = setup_key or os.environ.get(SETUP_KEY_VARIABLE) or local_key(server) or ask_setup_key()
+    key = find_setup_key(setup_key, server)
     name = name or root.name[:NAME_LIMIT]
     me = me or (git("config", "user.name") or getpass.getuser())[:NAME_LIMIT]
     about = {"name": name, "owner": me, "device": device or this_device()}
@@ -80,11 +86,7 @@ def init(
     except Refused as e:
         if e.status != 401:
             raise
-        raise CommandError(
-            "The server refused this setup key. brain serve prints which database it is using. "
-            "The right key is in the file beside it that ends in .setup-key; pass it with "
-            "--setup-key."
-        ) from None
+        raise CommandError(WRONG_KEY) from None
     config = ProjectConfig(server=server, project_id=made["project_id"], name=name)
     save_token(config, made["token"])
     print(f"Created {name}. You are its owner, {me}.")
@@ -96,14 +98,9 @@ def init(
 def join(code: str, device: str | None) -> None:
     root, config = this_project()
     refuse_home(root)
-    if token := get_token(config):
-        try:
-            call(config.server, "GET", "/v1/context", Context, token)
-            print(f"This laptop is already connected to {config.name}. The invite wasn't used.")
-            return
-        except Refused as e:
-            if e.status != 401:  # a revoked laptop may join again
-                raise
+    if has_access(config):
+        print(f"This laptop is already connected to {config.name}. The invite wasn't used.")
+        return
     joined = call(
         config.server,
         "POST",
@@ -122,12 +119,59 @@ def join(code: str, device: str | None) -> None:
     print_agent_steps()
 
 
+def recover(setup_key: str | None, device: str | None) -> None:
+    """For an owner who has lost every laptop that could manage the project."""
+    root, config = this_project()
+    refuse_home(root)
+    if has_access(config):
+        raise CommandError(
+            f"This laptop is already connected to {config.name}, so nothing was changed. "
+            "Recovery is for a laptop without access."
+        )
+    key = find_setup_key(setup_key, config.server)
+    about = {"project_id": config.project_id, "device": device or this_device()}
+    try:
+        made = call(config.server, "POST", "/v1/recover", dict[str, str], key, about)
+    except Refused as e:
+        if e.status == 401:
+            raise CommandError(WRONG_KEY) from None
+        if e.code == "not_found":
+            raise CommandError("This server is too old to do this. Upgrade it first.") from None
+        raise
+    save_token(config, made["token"])
+    print(
+        f"This is now the laptop of {made['name']}, who owns {config.name}.\n"
+        "Access from the owner's other laptops has ended, and invites the owner sent that weren't "
+        "used no longer work."
+    )
+    report(apply_setup(root, config))
+    print_agent_steps()
+
+
+def has_access(config: ProjectConfig) -> bool:
+    """Whether this laptop's token still works. A revoked laptop may connect again."""
+    token = get_token(config)
+    if token is None:
+        return False
+    try:
+        call(config.server, "GET", "/v1/context", Context, token)
+    except Refused as e:
+        if e.status != 401:
+            raise
+        return False
+    return True
+
+
 def refuse_home(root: Path) -> None:
     if root.resolve() == Path.home().resolve():
         raise CommandError(
             "This is your home folder, where agents keep your personal settings. "
             "Go to a project's own folder first."
         )
+
+
+def find_setup_key(given: str | None, server: str) -> str:
+    return given or os.environ.get(SETUP_KEY_VARIABLE) or local_key(server) or ask_setup_key()
 
 
 def local_key(server: str) -> str | None:
@@ -142,7 +186,10 @@ def local_key(server: str) -> str | None:
 
 
 def ask_setup_key() -> str:
-    where = "It is in the file ending in .setup-key, beside the server's database."
+    where = (
+        "It is in the file ending in .setup-key, beside the server's database. "
+        f"On a host, it is the {SETUP_KEY_VARIABLE} variable."
+    )
     missing = CommandError(f"Give the server's setup key with --setup-key. {where}")
     if not sys.stdin.isatty():
         raise missing
@@ -337,6 +384,8 @@ def run(args: Any) -> None:
                 )  # fmt: skip
             case "join":
                 join(args.invite, args.device_name)
+            case "recover":
+                recover(args.setup_key, args.device_name)
             case "invite":
                 invite(args.name, args.device)
             case "revoke":

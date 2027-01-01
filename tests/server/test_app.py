@@ -154,6 +154,26 @@ def test_projects_need_the_setup_key(api):
         assert error(api.post("/v1/projects", json=body, headers=headers))[0] == 401
 
 
+def test_recovery_needs_the_setup_key(api):
+    project_id, asha = new_project(api)
+    body = {"project_id": project_id, "device": "new laptop"}
+    for headers in ({}, auth("wrong"), auth(asha), auth(join(api, project_id, asha))):
+        assert api.post("/v1/recover", json=body, headers=headers).status_code == 401
+    assert api.get("/v1/context", headers=auth(asha)).status_code == 200  # still in
+
+    reply = api.post("/v1/recover", json=body, headers=auth(SETUP_KEY))
+
+    assert (reply.status_code, reply.json()["name"]) == (201, "Asha")
+    assert api.get("/v1/context", headers=auth(asha)).status_code == 401
+    assert api.get("/v1/context", headers=auth(reply.json()["token"])).status_code == 200
+
+
+def test_recovering_an_unknown_project_is_explained(api):
+    body = {"project_id": "nosuchproject", "device": "pc"}
+    reply = api.post("/v1/recover", json=body, headers=auth(SETUP_KEY))
+    assert reply.status_code == 404 and reply.json()["error"]["code"] == "unknown_project"
+
+
 def test_members_cannot_revoke_or_redact(api):
     project_id, asha = new_project(api)
     ravi = join(api, project_id, asha)

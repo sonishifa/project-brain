@@ -77,7 +77,7 @@ cd <the project>
 brain join <the invite>
 ```
 
-**Your own second laptop:** run `brain invite --device` on the first one, then `brain join` on the second. Owners should do this early, because only an owner can remove people or erase notes.
+**Your own second laptop:** run `brain invite --device` on the first one, then `brain join` on the second. Owners should do this early, because only an owner can remove people or erase notes. An owner who loses every laptop can run `brain recover` in a copy of the project, with the server's setup key.
 
 ## Every day
 
@@ -89,6 +89,7 @@ Just work with your agent. The setup files tell it to read the memory first and 
 | `brain export memory.md` | Writes the whole memory to one readable file |
 | `brain invite <name>` | Invites a teammate |
 | `brain revoke <name>` | Ends someone's access (owner only) |
+| `brain recover` | Gives the owner a new laptop after losing the old one (needs the setup key) |
 | `brain redact <id>` | Erases the text of a note that leaked a secret (owner only) |
 | `brain backup <file>` | Copies the server's database |
 | `brain restore <file>` | Puts a backup in place |
@@ -116,7 +117,7 @@ The server is one small program with one database file. Any host that can run th
 1. Fork this repository, then create a Railway project from your fork. It finds the `Dockerfile` by itself.
 2. Attach a disk: right-click the service box, choose **Attach volume** and set the mount path to exactly `/data`. **Without it, every update deletes your notes.**
 3. Click the service box and open its **Variables** tab (in Railway, not GitHub). Add two:
-   - `BRAIN_SETUP_KEY`: a long random value. Make one with `python3 -c "import secrets; print(secrets.token_hex(24))"`. Keep it private: anyone who has it can create projects on your server.
+   - `BRAIN_SETUP_KEY`: a long random value. Make one with `python3 -c "import secrets; print(secrets.token_hex(24))"`. Keep it private: anyone who has it can create projects on your server, and take over or read existing ones.
    - `PORT`: `4747`
 4. Deploy the changes. Then, in the service's **Settings**, find **Networking** and choose **Generate Domain**, with port `4747` if it asks.
 5. Open `https://<your domain>/health`. You should see `"ok":true`.
