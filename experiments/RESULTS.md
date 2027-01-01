@@ -30,7 +30,17 @@ Each of 30 runs changes files at uneven times, then kills the helper without war
 | Another copy, files changed over 5 seconds before the kill | 0 of 56 | 56 of 56 |
 | Another copy, files changed in the last 5 seconds | 0 of 25 | 13 of 25 |
 
-Version 1 can't score here, because it never looks at files. This only shows that the fix works and where it stops working. What it means for real agents is in [live-kill.md](live-kill.md): with version 1, Codex wrote the same file again in one of two fresh copies, and in the other asked for details the file already had.
+Version 1 can't score here, because it never looks at files. This only shows that the fix works and where it stops working.
+
+**With real agents** ([live-kill.md](live-kill.md)): Claude Code was stopped right after it wrote `fest/fees.py`, and a new Codex session was told "Continue this project."
+
+| Codex opens in | v1 | v2 |
+|---|---|---|
+| The same folder | Found the file by itself and continued | Was told, and continued |
+| Another copy | Wrote its own version, which doesn't fit with Claude's | Told the user and asked for the file |
+| Another copy | Asked for prices that were already in the file | Told the user and asked for the file |
+
+In the same folder the outcome was the same, because Codex looks at the files anyway. The difference is in another copy. This is one run per row and version, so it shows what can happen, not how often. In these runs the v2 helper had time for a last check after Claude stopped.
 
 Still not solved: the last few seconds when a whole laptop dies, the reasons behind unsaved work, and projects without Git.
 
